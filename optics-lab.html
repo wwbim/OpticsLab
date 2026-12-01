@@ -143,9 +143,24 @@
     align-items: center;
     gap: 5px;
   }
-  button:hover, select:hover {
+  button:hover {
     background: var(--bg-hover);
     border-color: var(--border-strong);
+  }
+  select:hover, select:focus-visible {
+    border-color: var(--border-strong);
+    outline: none;
+  }
+  select option, select optgroup {
+    background: var(--bg-input);
+    color: var(--text-primary);
+  }
+  .toolbar-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    margin-right: 2px;
   }
   button.active {
     background: var(--accent-soft);
@@ -585,6 +600,7 @@
     </div>
 
     <div class="toolbar-group">
+      <span id="ui-preset-label" class="toolbar-label">预设情景</span>
       <select id="presetSelect" title="Presets"></select>
       <div class="divider"></div>
       <button id="btn-axis-snap" class="active"><span id="ui-axis-snap">光轴吸附</span></button>
@@ -822,7 +838,17 @@
       virtualImgLabel: '虚像',
       realImgLabel: '实像',
       objLabel: '物 AB',
-      presetLabel: '预设实验',
+      presetLabel: '预设情景',
+      waterSurfaceTag: '液面',
+      waterVirtualImgLabel: '虚像 (视深)',
+      waterDepthReal: '实际深度 h',
+      waterDepthApp: '视深 h′',
+      waterTirBlind: '水面全反射盲区：水下光线无法折射入眼',
+      waterOutOfFov: '当前不在人眼视野或光束发散角内',
+      waterDirectSight: '同侧介质直视（无液面折射虚像）',
+      lblEyeBeamOnly: '仅显示入眼成像光束',
+      eyeBeamActiveBadge: '已精简为入眼成像光束（无光入眼时自动展开全角光束）',
+      eyeBeamFallbackBadge: '全反射 / 视野外：已自动恢复多角度光束',
       catBasicPresets: '基础光学原理',
       catInstrumentPresets: '实际光学仪器',
       instLockedBadge: '🔒 仪器结构已锁定 · 参数限定安全范围',
@@ -951,6 +977,16 @@
       realImgLabel: 'Real Image',
       objLabel: 'Object AB',
       presetLabel: 'Preset',
+      waterSurfaceTag: 'Water Surface',
+      waterVirtualImgLabel: 'Virtual Image',
+      waterDepthReal: 'Real Depth h',
+      waterDepthApp: 'Apparent Depth h′',
+      waterTirBlind: 'TIR Blind Zone: rays cannot refract into eye',
+      waterOutOfFov: 'Outside eye FOV or beam spread',
+      waterDirectSight: 'Same Medium Direct View (No surface refraction)',
+      lblEyeBeamOnly: 'Show Eye-Imaging Beam Only',
+      eyeBeamActiveBadge: 'Clean eye-imaging beam (auto-expands if blocked)',
+      eyeBeamFallbackBadge: 'TIR / Out-of-View: showing full multi-angle fan',
       catBasicPresets: 'Fundamental Optics',
       catInstrumentPresets: 'Optical Instruments',
       instLockedBadge: '🔒 Instrument Locked · Safe Range Active',
@@ -979,6 +1015,7 @@
     screenAutoFit: true,
     screenPopOpen: false,
     instrumentLocked: true,
+    eyeBeamOnly: false,
     selectedId: null,
     activePresetId: 'convex_imaging',
     cam: { x: 0, y: 0, scale: 14 }, // pixels per cm
@@ -1232,9 +1269,41 @@
       ]
     },
     {
+      id: 'water_refraction',
+      category: 'basic',
+      title: { zh: '9. 液面折射与视深虚像 (人眼成像)', en: '9. Apparent Depth & Water Surface Refraction' },
+      formula: 'n₁ sinθ₁ = n₂ sinθ₂   |   h′ ≈ h / n (近轴)   |   sinθ_c = 1 / n',
+      desc: {
+        zh: '水下物体发出的光线经液面折射偏离法线后进入水面上的人眼，人眼沿折射光线反向延长线看到比实物更高的「虚像」。支持自由拖动水下物体、将人眼拖入水下或调节折射率体验全反射盲区。',
+        en: 'Rays from an underwater object refract away from the normal at the water surface into the eye, forming a raised virtual image along backward extensions. Freely drag the object, eye (even underwater!), or vary n_d to explore TIR.'
+      },
+      cam: { x: 0, y: -1.5, scale: 14 },
+      tasks: {
+        zh: [
+          '观察水下物体的光线经液面折射进入人眼并在右下角视网膜监视器成清晰「F」像，同时在水中看到更高位置的虚线「虚像」',
+          '将水下物体向左拖远（或将人眼压低），观察入射角超过临界角 θ_c ≈ 48.8° 后发生水面全反射（TIR），形成水下视野盲区',
+          '尝试把物体拖出水面、或把人眼拖入水下（水中看岸上物体），对比双向折射与同侧直视效果'
+        ],
+        en: [
+          'Observe underwater rays refracting into the eye to form a sharp "F" on the retina, with a raised dashed Virtual Image in water',
+          'Drag the object left (or lower the eye) past θ_c ≈ 48.8° to trigger Total Internal Reflection and enter the TIR blind zone',
+          'Drag the object above water or drag the eye underwater to compare air-to-water refraction vs same-medium direct view'
+        ]
+      },
+      build: () => {
+        const rad = 38 * DEG2RAD;
+        return [
+          { type: 'slab', x: 0, y: -14, angle: 0, width: 70, aperture: 28, n_d: 1.33, V_d: 56, isWater: true },
+          { type: 'luminous_object', x: -5.5, y: -9.0, angle: 0, height: 2.6, rayCount: 35, spread: 140, wavelength: 532, whiteLight: false },
+          { type: 'thin_lens', x: 5.0, y: 4.6, angle: 38, aperture: 3.0, focalLength: 2.23, isEyeLens: true, eyeGroup: 'eye1' },
+          { type: 'screen', x: Number((5.0 + 2.8 * Math.cos(rad)).toFixed(2)), y: Number((4.6 + 2.8 * Math.sin(rad)).toFixed(2)), angle: 38, aperture: 2.6, isRetina: true, eyeGroup: 'eye1' }
+        ];
+      }
+    },
+    {
       id: 'kepler_telescope',
       category: 'instrument',
-      title: { zh: '9. 开普勒折射望远镜 (倒立放大)', en: '9. Keplerian Refractor Telescope' },
+      title: { zh: '1. 开普勒折射望远镜 (倒立放大)', en: '1. Keplerian Refractor Telescope' },
       formula: 'L ≈ f₁ + f₂   |   实像中间翻转 → 人眼见倒立放大像',
       desc: {
         zh: '远方景物（u=28cm）经大口径物镜（f₁=8cm）成倒立实像，再经小口径目镜（f₂=3cm）准直进入紧贴眼杯的人眼（瞳孔3cm + 2.8cm眼球），视网膜上呈现清晰倒立放大「F」像。',
@@ -1262,7 +1331,7 @@
     {
       id: 'galilean_telescope',
       category: 'instrument',
-      title: { zh: '10. 伽利略望远镜 (正立放大)', en: '10. Galilean Telescope (Upright)' },
+      title: { zh: '2. 伽利略望远镜 (正立放大)', en: '2. Galilean Telescope (Upright)' },
       formula: 'L ≈ f₁ + f₂ (f₂<0)   |   凹目镜免除倒像 → 人眼见正立像',
       desc: {
         zh: '大口径凸物镜（f₁=8cm）汇聚远方景物光线，在焦点前接入小口径凹目镜（f₂=-4cm），无需中间实像即准直进入紧贴眼杯的人眼，监视器中呈现清晰正立「F」像。',
@@ -1290,7 +1359,7 @@
     {
       id: 'newtonian_telescope',
       category: 'instrument',
-      title: { zh: '11. 牛顿反射式望远镜 (无色差)', en: '11. Newtonian Reflector Telescope' },
+      title: { zh: '3. 牛顿反射式望远镜 (无色差)', en: '3. Newtonian Reflector Telescope' },
       formula: '抛物面主镜 + 45°平面副镜 + 侧目镜 → 零色差倒立像',
       desc: {
         zh: '远距离目标光线射入开口主镜筒，由抛物面主镜（f₁=11cm）精确聚光、45° 副镜折向侧上方目镜与人眼视网膜；外环光线在视网膜上形成极锐利的倒立「F」像（调节人眼晶状体可清晰对焦/失焦）。',
@@ -1321,7 +1390,7 @@
     {
       id: 'compound_microscope',
       category: 'instrument',
-      title: { zh: '12. 复式显微镜 (两级放大成像)', en: '12. Compound Microscope Imaging' },
+      title: { zh: '4. 复式显微镜 (两级放大成像)', en: '4. Compound Microscope Imaging' },
       formula: 'M = -(v₁/u₁) · M_eye   |   f₁ < u₁ < 2f₁ → 巨幅倒立虚像',
       desc: {
         zh: '微小物距标本（u₁=4.5cm）紧贴短焦物镜（f₁=3.2cm）放大成倒立实像，沿约 16cm 镜筒传至目镜呈倒立虚像射入人眼；视网膜呈现清晰放大倒立「F」像，开启「反向延长线」可见虚像。',
@@ -1349,7 +1418,7 @@
     {
       id: 'slr_pentaprism',
       category: 'instrument',
-      title: { zh: '13. 单反相机五棱镜取景器', en: '13. SLR Camera Pentaprism Viewfinder' },
+      title: { zh: '5. 单反相机五棱镜取景器', en: '5. SLR Camera Pentaprism Viewfinder' },
       formula: '镜头倒像 → 45°反光镜 → 对焦屏场镜 → 五棱镜双反射 → 正立「F」',
       desc: {
         zh: '真实单反光学取景光路：单反镜头将远景成像在 45° 反光镜上方的对焦屏/菲涅耳场镜，场镜将离轴光束温和收束进五棱镜，经两次反射纠正方向后由目镜传入人眼，形成清晰高大的正立「F」。',
@@ -1900,6 +1969,10 @@
     const angleAnnotations = [];
     const screenHits = new Map(); // screenId -> [{v, wavelength, intensity, sourceNorm}]
     const virtualRayGroups = new Map(); // sourceGroupId -> [{x, y, dx, dy, wavelength, intensity}]
+    const waterRefractedByObj = new Map(); // objId -> { 0: [], 1: [] }
+    let probeEyeHits = 0;
+    let probeRetinaHits = 0;
+    let probeTirTowardEye = 0;
 
     const MAX_BOUNCES = 32;
     const MAX_SEGMENTS = 8000;
@@ -1909,7 +1982,7 @@
     const bundleOrigins = new Map();
     let nextBundleId = 1;
 
-    function emitRay(ox, oy, dx, dy, wavelength, intensity, depth, annotate, sourceGroupId, sourceNorm, viaOptic = false, bundle = null) {
+    function emitRay(ox, oy, dx, dy, wavelength, intensity, depth, annotate, sourceGroupId, sourceNorm, viaOptic = false, bundle = null, waterTrack = null, eyeState = null) {
       if (segments.length >= MAX_SEGMENTS || depth > MAX_BOUNCES || intensity < 0.03) return;
       const d = normalize(dx, dy);
       const hit = findNearestHit(ox, oy, d.x, d.y, elements);
@@ -1970,7 +2043,9 @@
             wavelength,
             intensity,
             sourceNorm,
-            viaOptic
+            viaOptic,
+            viaEyeLens: !!eyeState?.viaEyeLens,
+            lensV: eyeState?.lensV ?? null
           });
         }
         return;
@@ -1979,12 +2054,17 @@
       if (el.type === 'thin_lens') {
         const locD = dirToLocal(el, d.x, d.y);
         if (Math.abs(locD.u) < 1e-6) return;
+        if (el.isEyeLens && locD.u <= 0) return;
+        if (!isGhost && el.isEyeLens && waterTrack?.waterRef) {
+          waterTrack.waterRef.hitEye = true;
+        }
         const s = Math.sign(locD.u);
         const f = el.focalLength || 12;
         const newSlope = (locD.v / Math.abs(locD.u)) - (hit.localV / f);
         const newDir = dirToWorld(el, s, newSlope);
         const nd = normalize(newDir.x, newDir.y);
-        emitRay(hit.x + nd.x * EPS, hit.y + nd.y * EPS, nd.x, nd.y, wavelength, intensity, depth + 1, annotate, sourceGroupId, sourceNorm, true, bundle);
+        const nextEye = el.isEyeLens ? { viaEyeLens: true, lensV: hit.localV } : eyeState;
+        emitRay(hit.x + nd.x * EPS, hit.y + nd.y * EPS, nd.x, nd.y, wavelength, intensity, depth + 1, annotate, sourceGroupId, sourceNorm, true, bundle, waterTrack, nextEye);
         return;
       }
 
@@ -2008,7 +2088,7 @@
             theta1: thetaI, theta2: thetaI, tir: false
           });
         }
-        emitRay(hit.x + rx * EPS, hit.y + ry * EPS, rx, ry, wavelength, intensity, depth + 1, annotate, sourceGroupId, sourceNorm, true, bundle);
+        emitRay(hit.x + rx * EPS, hit.y + ry * EPS, rx, ry, wavelength, intensity, depth + 1, annotate, sourceGroupId, sourceNorm, true, bundle, waterTrack, eyeState);
         return;
       }
 
@@ -2026,8 +2106,8 @@
         }
         const bRefl = bundle ? { ...bundle, branch: bundle.branch + 'R' } : null;
         const bTran = bundle ? { ...bundle, branch: bundle.branch + 'T' } : null;
-        emitRay(hit.x + rx * EPS, hit.y + ry * EPS, rx, ry, wavelength, intensity * R, depth + 1, annotate, null, sourceNorm, true, bRefl);
-        emitRay(hit.x + d.x * EPS, hit.y + d.y * EPS, d.x, d.y, wavelength, intensity * (1 - R), depth + 1, annotate, sourceGroupId, sourceNorm, viaOptic, bTran);
+        emitRay(hit.x + rx * EPS, hit.y + ry * EPS, rx, ry, wavelength, intensity * R, depth + 1, annotate, null, sourceNorm, true, bRefl, null, eyeState);
+        emitRay(hit.x + d.x * EPS, hit.y + d.y * EPS, d.x, d.y, wavelength, intensity * (1 - R), depth + 1, annotate, sourceGroupId, sourceNorm, viaOptic, bTran, waterTrack, eyeState);
         return;
       }
 
@@ -2052,7 +2132,7 @@
             });
           }
           const bTir = bundle ? { ...bundle, branch: bundle.branch + 'I' } : null;
-          emitRay(hit.x + rx * EPS, hit.y + ry * EPS, rx, ry, wavelength, intensity, depth + 1, annotate, sourceGroupId, sourceNorm, true, bTir);
+          emitRay(hit.x + rx * EPS, hit.y + ry * EPS, rx, ry, wavelength, intensity, depth + 1, annotate, sourceGroupId, sourceNorm, true, bTir, waterTrack, eyeState);
         } else {
           const cosT = Math.sqrt(Math.max(0, 1 - sin2T));
           const rs = (n1 * cosI - n2 * cosT) / Math.max(1e-9, n1 * cosI + n2 * cosT);
@@ -2070,8 +2150,194 @@
               theta1: thetaI, theta2: thetaT, tir: false
             });
           }
+          let nextWaterTrack = waterTrack;
+          if (!isGhost && el.isWater && waterTrack && !waterTrack.waterRef) {
+            const ref = {
+              x: hit.x, y: hit.y, dx: td.x, dy: td.y,
+              wavelength, sNorm: waterTrack.sNorm, rayIdx: waterTrack.rayIdx,
+              nDiffSign: Math.sign(n1 - n2), hitEye: false
+            };
+            if (!waterRefractedByObj.has(waterTrack.objId)) {
+              waterRefractedByObj.set(waterTrack.objId, { 0: [], 1: [] });
+            }
+            waterRefractedByObj.get(waterTrack.objId)[waterTrack.sNorm].push(ref);
+            nextWaterTrack = { ...waterTrack, waterRef: ref };
+          }
           const bNext = bundle ? { ...bundle, fresnelT: (bundle.fresnelT ?? 1.0) * fresnelHere } : null;
-          emitRay(hit.x + td.x * EPS, hit.y + td.y * EPS, td.x, td.y, wavelength, intensity, depth + 1, annotate, sourceGroupId, sourceNorm, true, bNext);
+          emitRay(hit.x + td.x * EPS, hit.y + td.y * EPS, td.x, td.y, wavelength, intensity, depth + 1, annotate, sourceGroupId, sourceNorm, true, bNext, nextWaterTrack, eyeState);
+        }
+      }
+    }
+
+    // Dense pupil-sampling probe pass (eliminates discrete ray gaps & finds clean eye-imaging bundle)
+    const waterSlabEarly = elements.find(e => e.isWater);
+    const eyeLensEarly = elements.find(e => e.isEyeLens);
+    const probeHitAnglesByObj = new Map(); // objId -> { 0: number[], 1: number[] }
+    let eyeAspectInfo = null;
+    let probeRetinaEl = null;
+    if (eyeLensEarly && (waterSlabEarly || state.eyeBeamOnly)) {
+      const probeEyeRay = (ox, oy, dx0, dy0, wavelength, inten, objId, sNorm, rayIdx, aDeg, isEndpointMid) => {
+        let rx = ox, ry = oy, dx = dx0, dy = dy0;
+        let waterRef = null, viaEyeLens = false, lensV = null;
+        for (let depth = 0; depth < 8; depth++) {
+          const hit = findNearestHit(rx, ry, dx, dy, elements);
+          if (!hit) return;
+          const el = hit.el;
+          if (el.type === 'blocker' || el.type === 'aperture' || el.type === 'double_slit') return;
+          if (el.type === 'screen') {
+            if (viaEyeLens) {
+              probeRetinaHits++;
+              if (!probeRetinaEl) probeRetinaEl = el;
+              if (isEndpointMid) {
+                if (!probeHitAnglesByObj.has(objId)) probeHitAnglesByObj.set(objId, { 0: [], 1: [] });
+                probeHitAnglesByObj.get(objId)[sNorm].push(aDeg);
+              }
+              if (!screenHits.has(el.id)) screenHits.set(el.id, []);
+              screenHits.get(el.id).push({
+                v: hit.localV, wavelength, intensity: inten, sourceNorm: sNorm,
+                viaOptic: true, viaEyeLens: true, lensV, fromProbe: true
+              });
+            }
+            return;
+          }
+          let nx = hit.nx, ny = hit.ny;
+          if (dx * nx + dy * ny > 0) { nx = -nx; ny = -ny; }
+          const cosI = clamp(-(dx * nx + dy * ny), 0, 1);
+          if (el.type === 'thin_lens') {
+            const locD = dirToLocal(el, dx, dy);
+            if (Math.abs(locD.u) < 1e-6) return;
+            if (el.isEyeLens && locD.u <= 0) return;
+            if (el.isEyeLens) {
+              viaEyeLens = true;
+              lensV = hit.localV;
+              probeEyeHits++;
+              if (waterRef) waterRef.hitEye = true;
+            }
+            const s = Math.sign(locD.u);
+            const f = el.focalLength || 12;
+            const newSlope = (locD.v / Math.abs(locD.u)) - (hit.localV / f);
+            const wD = dirToWorld(el, s, newSlope);
+            const nd = normalize(wD.x, wD.y);
+            rx = hit.x + nd.x * EPS; ry = hit.y + nd.y * EPS; dx = nd.x; dy = nd.y;
+            continue;
+          }
+          if (el.type === 'plane_mirror' || el.type === 'spherical_mirror') {
+            const locD = dirToLocal(el, dx, dy);
+            if ((el.type === 'plane_mirror' && !el.twoSided && locD.u < 0) || (el.type === 'spherical_mirror' && locD.u < 0)) return;
+            const rdx = dx + 2 * cosI * nx, rdy = dy + 2 * cosI * ny;
+            rx = hit.x + rdx * EPS; ry = hit.y + rdy * EPS; dx = rdx; dy = rdy;
+            continue;
+          }
+          if (hit.isDielectric) {
+            const step = 0.008;
+            const n1 = getMediumIndexAt(hit.x - dx * step, hit.y - dy * step, wavelength, elements);
+            const n2 = getMediumIndexAt(hit.x + dx * step, hit.y + dy * step, wavelength, elements);
+            const eta = n1 / n2;
+            const sin2T = eta * eta * (1 - cosI * cosI);
+            if (sin2T > 1.0 - 1e-9) {
+              const rdx = dx + 2 * cosI * nx, rdy = dy + 2 * cosI * ny;
+              rx = hit.x + rdx * EPS; ry = hit.y + rdy * EPS; dx = rdx; dy = rdy;
+            } else {
+              const cosT = Math.sqrt(Math.max(0, 1 - sin2T));
+              const td = normalize(eta * dx + (eta * cosI - cosT) * nx, eta * dy + (eta * cosI - cosT) * ny);
+              if (el.isWater && isEndpointMid && !waterRef) {
+                waterRef = { x: hit.x, y: hit.y, dx: td.x, dy: td.y, wavelength, sNorm, rayIdx, nDiffSign: Math.sign(n1 - n2), hitEye: false, fromProbe: true };
+                if (!waterRefractedByObj.has(objId)) waterRefractedByObj.set(objId, { 0: [], 1: [] });
+                waterRefractedByObj.get(objId)[sNorm].push(waterRef);
+              }
+              rx = hit.x + td.x * EPS; ry = hit.y + td.y * EPS; dx = td.x; dy = td.y;
+            }
+          }
+        }
+      };
+
+      for (const el of elements) {
+        if (el.type !== 'luminous_object') continue;
+        const spread = clamp(el.spread ?? 45, 0, 160);
+        if (spread < 0.5) continue;
+        const h = el.height || 4;
+        const lambdas = el.whiteLight ? SPECTRAL_LAMBDAS : [el.wavelength || 589];
+        const midLam = lambdas[Math.floor(lambdas.length / 2)];
+        const probeN = el.whiteLight ? 121 : 181;
+        probeRetinaEl = null;
+        for (const sNorm of [0, 0.25, 0.5, 0.75, 1.0]) {
+          const pos = toWorld(el, 0, sNorm * h);
+          const isTip = sNorm === 1.0;
+          const hitAngsHere = [];
+          for (let i = 0; i < probeN; i++) {
+            const aDeg = -spread / 2 + (spread * i) / (probeN - 1);
+            const rad = aDeg * DEG2RAD;
+            const dir = dirToWorld(el, Math.cos(rad), Math.sin(rad));
+            const before = probeRetinaHits;
+            for (const lam of lambdas) {
+              const inten = el.whiteLight ? (isTip ? 0.42 : 0.16) : (isTip ? 0.85 : 0.32);
+              probeEyeRay(pos.x, pos.y, dir.x, dir.y, lam, inten, el.id, sNorm, i, aDeg, lam === midLam && (sNorm === 0 || sNorm === 1.0));
+            }
+            if (probeRetinaHits > before) hitAngsHere.push(aDeg);
+          }
+          // Adaptive local sub-sweep when Snell magnification near θ_c leaves only 1-3 rays in the pupil
+          if (hitAngsHere.length >= 1 && hitAngsHere.length <= 3) {
+            const aLo = Math.max(-spread / 2, hitAngsHere[0] - 1.5);
+            const aHi = Math.min(spread / 2, hitAngsHere[hitAngsHere.length - 1] + 1.5);
+            const fineStep = 0.15;
+            for (let aDeg = aLo; aDeg <= aHi + 1e-6; aDeg += fineStep) {
+              if (hitAngsHere.some(ca => Math.abs(ca - aDeg) < 0.03)) continue;
+              const rad = aDeg * DEG2RAD;
+              const dir = dirToWorld(el, Math.cos(rad), Math.sin(rad));
+              for (const lam of lambdas) {
+                const inten = el.whiteLight ? (isTip ? 0.42 : 0.16) : (isTip ? 0.85 : 0.32);
+                probeEyeRay(pos.x, pos.y, dir.x, dir.y, lam, inten, el.id, sNorm, -1, aDeg, lam === midLam && (sNorm === 0 || sNorm === 1.0));
+              }
+            }
+            const angMap = probeHitAnglesByObj.get(el.id);
+            if (angMap && angMap[sNorm]) angMap[sNorm].sort((a, b) => a - b);
+          }
+        }
+        if (waterSlabEarly) {
+          const pMid = toWorld(el, 0, h * 0.5);
+          const dPE = normalize(eyeLensEarly.x - pMid.x, eyeLensEarly.y - pMid.y);
+          const wHit = findNearestHit(pMid.x, pMid.y, dPE.x, dPE.y, [waterSlabEarly]);
+          if (wHit && wHit.isDielectric) {
+            let wnx = wHit.nx, wny = wHit.ny;
+            if (dPE.x * wnx + dPE.y * wny > 0) { wnx = -wnx; wny = -wny; }
+            const wCosI = clamp(-(dPE.x * wnx + dPE.y * wny), 0, 1);
+            const wn1 = getMediumIndexAt(wHit.x - dPE.x * 0.008, wHit.y - dPE.y * 0.008, midLam, elements);
+            const wn2 = getMediumIndexAt(wHit.x + dPE.x * 0.008, wHit.y + dPE.y * 0.008, midLam, elements);
+            const wEta = wn1 / wn2;
+            if (wEta * wEta * (1 - wCosI * wCosI) > 1.0 - 1e-9) probeTirTowardEye++;
+          }
+          if (!eyeAspectInfo && probeRetinaEl) {
+            const wHh = (waterSlabEarly.aperture || 16) / 2;
+            const wHw = (waterSlabEarly.width || 8) / 2;
+            const pLoc = toLocal(waterSlabEarly, pMid.x, pMid.y);
+            const eLoc = toLocal(waterSlabEarly, eyeLensEarly.x, eyeLensEarly.y);
+            let uSag = Math.hypot(eyeLensEarly.x - pMid.x, eyeLensEarly.y - pMid.y);
+            if (Math.abs(pLoc.v) < wHh - 1e-4 && eLoc.v > wHh + 1e-4) {
+              const nW = getMediumIndexAt(pMid.x, pMid.y, midLam, elements);
+              const nAir = getMediumIndexAt(eyeLensEarly.x, eyeLensEarly.y, midLam, elements);
+              const dy1 = wHh - pLoc.v;
+              const dy2 = eLoc.v - wHh;
+              let uLo = Math.min(pLoc.u, eLoc.u);
+              let uHi = Math.max(pLoc.u, eLoc.u);
+              for (let it = 0; it < 28; it++) {
+                const um = 0.5 * (uLo + uHi);
+                const dx1 = um - pLoc.u, dx2 = eLoc.u - um;
+                const fVal = nW * (dx1 / Math.hypot(dx1, dy1)) - nAir * (dx2 / Math.hypot(dx2, dy2));
+                if (fVal < 0) uLo = um; else uHi = um;
+              }
+              const uStar = 0.5 * (uLo + uHi);
+              if (Math.abs(uStar) <= wHw + 1e-3) {
+                const L1 = Math.hypot(uStar - pLoc.u, dy1);
+                const L2 = Math.hypot(eLoc.u - uStar, dy2);
+                uSag = (nAir / nW) * L1 + L2;
+              }
+            }
+            eyeAspectInfo = {
+              uSag,
+              dRet: Math.hypot(probeRetinaEl.x - eyeLensEarly.x, probeRetinaEl.y - eyeLensEarly.y),
+              objH: h
+            };
+          }
         }
       }
     }
@@ -2128,10 +2394,13 @@
         }
       } else if (el.type === 'luminous_object') {
         const h = el.height || 4;
-        const count = clamp(Math.round(el.rayCount || 7), 1, 21);
-        const spread = clamp(el.spread ?? 45, 0, 120);
+        const count = clamp(Math.round(el.rayCount || 7), 1, 41);
+        const spread = clamp(el.spread ?? 45, 0, 160);
         const lambdas = el.whiteLight ? SPECTRAL_LAMBDAS : [el.wavelength || 589];
         const midLam = lambdas[Math.floor(lambdas.length / 2)];
+        const hasWater = elements.some(e => e.isWater);
+        const eyeAngs = probeHitAnglesByObj.get(el.id);
+        const canCleanBeam = state.eyeBeamOnly && eyeLensEarly && spread >= 0.5 && probeRetinaHits > 0 && eyeAngs && (eyeAngs[0].length > 0 || eyeAngs[1].length > 0);
         if (spread < 0.5) {
           // Parallel emission mode (0°): emit parallel rays evenly from base (0) to tip (h)
           const dir = dirToWorld(el, 1, 0);
@@ -2146,6 +2415,36 @@
               const b = bId !== null ? { id: bId, lamIdx, lamPos: lamIdx, branch: '' } : null;
               emitRay(pos.x, pos.y, dir.x, dir.y, lam, inten, 0, isTip && lam === midLam, null, sNorm, false, b);
             });
+          }
+        } else if (canCleanBeam) {
+          // Textbook clean eye-imaging beam: 3 representative pupil-spanning rays per endpoint (base=0, tip=1)
+          for (const sNorm of [0, 1.0]) {
+            const arr = eyeAngs[sNorm];
+            if (!arr || arr.length === 0) continue;
+            const pick = arr.length >= 3
+              ? [arr[0], arr[Math.floor(arr.length / 2)], arr[arr.length - 1]]
+              : arr;
+            const pos = toWorld(el, 0, sNorm * h);
+            const gId = sNorm === 1.0 ? `obj_tip_${el.id}` : null;
+            const isTip = sNorm === 1.0;
+            for (let pIdx = 0; pIdx < pick.length; pIdx++) {
+              const rad = pick[pIdx] * DEG2RAD;
+              const dir = dirToWorld(el, Math.cos(rad), Math.sin(rad));
+              const bId = el.whiteLight ? nextBundleId++ : null;
+              if (bId !== null) bundleOrigins.set(bId, { ox: pos.x, oy: pos.y, dx: dir.x, dy: dir.y, inten: isTip ? 0.48 : 0.28 });
+              const isMidRay = pIdx === Math.floor(pick.length / 2);
+              lambdas.forEach((lam, lamIdx) => {
+                const inten = el.whiteLight ? (isTip ? 0.48 : 0.28) : (isTip ? 0.92 : 0.62);
+                const b = bId !== null ? { id: bId, lamIdx, lamPos: lamIdx, branch: '' } : null;
+                emitRay(
+                  pos.x, pos.y, dir.x, dir.y,
+                  lam, inten, 0,
+                  isTip && isMidRay && lam === midLam,
+                  lam === midLam ? gId : null,
+                  sNorm, false, b, null
+                );
+              });
+            }
           }
         } else {
           // Diverging fan mode: sample 5 points along arrow shaft (base=0 .. tip=1)
@@ -2164,6 +2463,9 @@
               lambdas.forEach((lam, lamIdx) => {
                 const inten = el.whiteLight ? (isTip ? 0.42 : 0.16) : (isTip ? 0.85 : 0.32);
                 const b = bId !== null ? { id: bId, lamIdx, lamPos: lamIdx, branch: '' } : null;
+                const wTrack = (hasWater && lam === midLam && (sNorm === 0 || sNorm === 1.0))
+                  ? { objId: el.id, sNorm, rayIdx: i, waterRef: null }
+                  : null;
                 emitRay(
                   pos.x, pos.y, dir.x, dir.y,
                   lam,
@@ -2173,7 +2475,8 @@
                   lam === midLam ? gId : null,
                   sNorm,
                   false,
-                  b
+                  b,
+                  wTrack
                 );
               });
             }
@@ -2220,6 +2523,107 @@
           x2: r.x - r.dx * 14, y2: r.y - r.dy * 14,
           wavelength: r.wavelength
         });
+      }
+    }
+
+    // Compute water-surface refraction apparent virtual image (e.g., underwater object seen from air, or vice versa)
+    const virtualImages = [];
+    let waterDiag = null;
+    const waterSlab = elements.find(e => e.isWater);
+    const eyeLensEl = elements.find(e => e.isEyeLens);
+    if (waterSlab) {
+      const objEl = elements.find(e => e.type === 'luminous_object');
+      const objInWater = objEl ? isPointInElement(waterSlab, objEl.x, objEl.y) : false;
+      const eyeInWater = eyeLensEl ? isPointInElement(waterSlab, eyeLensEl.x, eyeLensEl.y) : false;
+      const sameMedium = !!eyeLensEl && (objInWater === eyeInWater);
+
+      if (objEl && !sameMedium && waterRefractedByObj.has(objEl.id)) {
+        const byS = waterRefractedByObj.get(objEl.id);
+        const h = objEl.height || 4;
+        const realBase = toWorld(objEl, 0, 0);
+        const realTip = toWorld(objEl, 0, h);
+        const fitted = {};
+        let eyeHitsCount = 0;
+
+        for (const sNorm of [0, 1]) {
+          const rawRefs = byS[sNorm] || [];
+          const hasProbeRefs = rawRefs.some(r => r.fromProbe);
+          const allRefs = hasProbeRefs ? rawRefs.filter(r => r.fromProbe) : rawRefs;
+          let useRefs = allRefs;
+          if (eyeLensEl) {
+            const eyeRefs = allRefs.filter(r => r.hitEye);
+            eyeHitsCount += eyeRefs.length;
+            if (eyeRefs.length >= 2) {
+              useRefs = eyeRefs;
+            } else if (eyeRefs.length === 1) {
+              const anchor = eyeRefs[0];
+              const ang0 = Math.atan2(anchor.dy, anchor.dx);
+              let bestNb = null, bestScore = Infinity;
+              for (const cand of allRefs) {
+                if (cand === anchor || cand.nDiffSign !== anchor.nDiffSign) continue;
+                const dIdx = Math.abs(cand.rayIdx - anchor.rayIdx);
+                const dAng = Math.abs(Math.atan2(cand.dy, cand.dx) - ang0);
+                if (dIdx <= 2 && dAng < bestScore) { bestScore = dAng; bestNb = cand; }
+              }
+              useRefs = bestNb ? [anchor, bestNb] : [];
+            } else {
+              useRefs = [];
+            }
+          }
+          if (useRefs.length < 2) continue;
+          const vHits = [];
+          for (let i = 0; i < useRefs.length - 1; i++) {
+            const a = useRefs[i], b = useRefs[i + 1];
+            const det = a.dx * b.dy - a.dy * b.dx;
+            if (Math.abs(det) < 1e-4) continue;
+            const qx = b.x - a.x, qy = b.y - a.y;
+            const t1 = (qx * b.dy - qy * b.dx) / det;
+            const t2 = (qx * a.dy - qy * a.dx) / det;
+            if (t1 < -0.1 && t1 > -120 && t2 < -0.1 && t2 > -120) {
+              vHits.push({ x: a.x + t1 * a.dx, y: a.y + t1 * a.dy });
+            }
+          }
+          if (vHits.length > 0) {
+            const cx = vHits.reduce((s, p) => s + p.x, 0) / vHits.length;
+            const cy = vHits.reduce((s, p) => s + p.y, 0) / vHits.length;
+            const maxD = Math.max(...vHits.map(p => Math.hypot(p.x - cx, p.y - cy)));
+            if (maxD < 6.5) {
+              fitted[sNorm] = { x: cx, y: cy };
+              const maxDraw = 5;
+              const stepIdx = useRefs.length > maxDraw ? (useRefs.length - 1) / (maxDraw - 1) : 1;
+              for (let k = 0; k < (useRefs.length > maxDraw ? maxDraw : useRefs.length); k++) {
+                const r = useRefs[Math.min(useRefs.length - 1, Math.round(k * stepIdx))];
+                virtualSegments.push({ x1: r.x, y1: r.y, x2: cx, y2: cy, wavelength: r.wavelength });
+              }
+            }
+          }
+        }
+
+        const surfPt = toWorld(waterSlab, 0, (waterSlab.aperture || 28) / 2);
+        const surfY = surfPt.y;
+        const realMidY = (realBase.y + realTip.y) / 2;
+        const realDepth = Math.abs(realMidY - surfY);
+        let appDepth = null;
+        if (fitted[0] && fitted[1]) {
+          virtualImages.push({ objId: objEl.id, base: fitted[0], tip: fitted[1], realBase, realTip });
+          appDepth = Math.abs((fitted[0].y + fitted[1].y) / 2 - surfY);
+        }
+        const tirBlocked = !!eyeLensEl && probeRetinaHits === 0 && probeEyeHits === 0 && probeTirTowardEye > 0;
+        const outOfFov = !!eyeLensEl && probeRetinaHits === 0 && !tirBlocked;
+        waterDiag = {
+          active: true, objInWater, eyeInWater, sameMedium: false,
+          hasEye: !!eyeLensEl, eyeHitsCount, tirBlocked, outOfFov, surfY, realDepth, appDepth,
+          n_d: waterSlab.n_d || 1.33
+        };
+      } else if (objEl) {
+        const tirBlocked = !!eyeLensEl && !sameMedium && probeRetinaHits === 0 && probeEyeHits === 0 && probeTirTowardEye > 0;
+        const outOfFov = !!eyeLensEl && !sameMedium && probeRetinaHits === 0 && !tirBlocked;
+        waterDiag = {
+          active: true, objInWater, eyeInWater, sameMedium,
+          hasEye: !!eyeLensEl, eyeHitsCount: 0, tirBlocked, outOfFov,
+          surfY: toWorld(waterSlab, 0, (waterSlab.aperture || 28) / 2).y,
+          realDepth: null, appDepth: null, n_d: waterSlab.n_d || 1.33
+        };
       }
     }
 
@@ -2436,7 +2840,11 @@
       }
     }
 
-    return { segments, angleAnnotations, screenHits, virtualSegments, virtualPoints, slitStates, interference, dispersionBands, glowBands };
+    const eyeBeamDiag = {
+      enabled: !!(state.eyeBeamOnly && eyeLensEarly),
+      fallback: !!(state.eyeBeamOnly && eyeLensEarly && probeRetinaHits === 0)
+    };
+    return { segments, angleAnnotations, screenHits, virtualSegments, virtualPoints, virtualImages, waterDiag, eyeBeamDiag, eyeAspectInfo, slitStates, interference, dispersionBands, glowBands };
   }
 
   function evalInterferenceRGB(info, vOnScreen) {
@@ -2861,12 +3269,43 @@
       } else if (el.type === 'slab') {
         const hw = ((el.width || 8) / 2) * scale;
         const hh = ((el.aperture || 16) / 2) * scale;
-        ctx.fillStyle = glassFill;
-        ctx.strokeStyle = isSel ? accent : glassStroke;
-        ctx.lineWidth = isSel ? 2.5 : 1.8;
-        ctx.beginPath();
-        ctx.rect(-hw, -hh, hw * 2, hh * 2);
-        ctx.fill(); ctx.stroke();
+        if (el.isWater) {
+          const isLight = state.theme === 'light';
+          const grad = ctx.createLinearGradient(0, -hh, 0, hh);
+          grad.addColorStop(0, isLight ? 'rgba(14, 165, 233, 0.22)' : 'rgba(56, 189, 248, 0.18)');
+          grad.addColorStop(1, isLight ? 'rgba(3, 105, 161, 0.10)' : 'rgba(14, 116, 144, 0.08)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(-hw, -hh, hw * 2, hh * 2);
+          ctx.strokeStyle = isSel ? accent : (isLight ? 'rgba(2, 132, 199, 0.32)' : 'rgba(125, 211, 252, 0.25)');
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(-hw, -hh); ctx.lineTo(-hw, hh);
+          ctx.moveTo(hw, -hh); ctx.lineTo(hw, hh);
+          ctx.moveTo(-hw, hh); ctx.lineTo(hw, hh);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          // Crisp water surface line at local top edge (v = +hh -> screen y = -hh)
+          ctx.strokeStyle = isSel ? accent : (isLight ? '#0284c7' : '#38bdf8');
+          ctx.lineWidth = isSel ? 3.2 : 2.5;
+          ctx.beginPath();
+          ctx.moveTo(-hw, -hh);
+          for (let wx = -hw + 8; wx <= hw; wx += 8) {
+            ctx.lineTo(wx, -hh + Math.sin(wx * 0.18) * 1.4);
+          }
+          ctx.stroke();
+          ctx.fillStyle = isLight ? '#0369a1' : '#7dd3fc';
+          ctx.font = 'bold 11px ' + cssVar('--font-sans');
+          ctx.textAlign = 'left';
+          ctx.fillText(`${t('waterSurfaceTag')} (n=${(el.n_d || 1.33).toFixed(2)})`, -hw + 12, -hh - 8);
+        } else {
+          ctx.fillStyle = glassFill;
+          ctx.strokeStyle = isSel ? accent : glassStroke;
+          ctx.lineWidth = isSel ? 2.5 : 1.8;
+          ctx.beginPath();
+          ctx.rect(-hw, -hh, hw * 2, hh * 2);
+          ctx.fill(); ctx.stroke();
+        }
       } else if (el.type === 'beam_splitter') {
         const hh = ((el.aperture || 14) / 2) * scale;
         ctx.strokeStyle = isSel ? accent : glassStroke;
@@ -3012,7 +3451,7 @@
     if (!traceResult) return;
     const isLight = state.theme === 'light';
 
-    // 1. Virtual ray backward extensions
+    // 1. Virtual ray backward extensions & refracted virtual image arrows
     if (state.showVirtual) {
       ctx.save();
       ctx.setLineDash([5, 5]);
@@ -3025,6 +3464,33 @@
         ctx.moveTo(p1.x, p1.y);
         ctx.lineTo(p2.x, p2.y);
         ctx.stroke();
+      }
+      if (traceResult.virtualImages && traceResult.virtualImages.length > 0) {
+        const vCol = cssVar('--warning');
+        for (const vi of traceResult.virtualImages) {
+          const pB = worldToScreen(vi.base.x, vi.base.y);
+          const pT = worldToScreen(vi.tip.x, vi.tip.y);
+          ctx.strokeStyle = vCol;
+          ctx.fillStyle = vCol;
+          ctx.lineWidth = 2.8;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pB.x, pB.y);
+          ctx.lineTo(pT.x, pT.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          const ang = Math.atan2(pT.y - pB.y, pT.x - pB.x);
+          const hl = 9;
+          ctx.beginPath();
+          ctx.moveTo(pT.x, pT.y);
+          ctx.lineTo(pT.x - hl * Math.cos(ang - 0.42), pT.y - hl * Math.sin(ang - 0.42));
+          ctx.lineTo(pT.x - hl * Math.cos(ang + 0.42), pT.y - hl * Math.sin(ang + 0.42));
+          ctx.closePath();
+          ctx.fill();
+          ctx.font = 'bold 11px ' + cssVar('--font-sans');
+          ctx.textAlign = 'left';
+          ctx.fillText(t('waterVirtualImgLabel'), pT.x + 8, pT.y - 4);
+        }
       }
       ctx.restore();
     }
@@ -3296,7 +3762,8 @@
 
   function drawInstrumentOutlines() {
     const p = getActivePresetObj();
-    if (p.category !== 'instrument') return;
+    const standaloneEye = p.category !== 'instrument' && state.elements.some(e => e.isEyeLens) && state.elements.some(e => e.isRetina);
+    if (p.category !== 'instrument' && !standaloneEye) return;
 
     const isLight = state.theme === 'light';
     const strokeCol = isLight ? 'rgba(71, 85, 105, 0.36)' : 'rgba(148, 163, 184, 0.34)';
@@ -3501,6 +3968,10 @@
       drawTag(ep.x + 0.2, g.yExit - 3.6, isZh ? '取景目镜' : 'Viewfinder');
       const rIdx = findRetinaIdx();
       if (rIdx > 0) drawEyeOutline(state.elements[rIdx - 1], state.elements[rIdx], ep);
+    } else if (standaloneEye) {
+      const eyeL = state.elements.find(e => e.isEyeLens);
+      const retS = state.elements.find(e => e.isRetina && (!eyeL?.eyeGroup || e.eyeGroup === eyeL.eyeGroup)) || state.elements.find(e => e.isRetina);
+      if (eyeL && retS) drawEyeOutline(eyeL, retS, null);
     }
   }
 
@@ -3525,6 +3996,7 @@
 
     updateTelemetryUI();
     updateScreenMonitorUI();
+    updateEyeBeamBadge();
   }
 
   /* =========================================================================
@@ -3562,12 +4034,46 @@
     refreshAll();
   }
 
+  function moveElementSynced(el, nx, ny) {
+    const dx = Number(nx.toFixed(2)) - el.x;
+    const dy = Number(ny.toFixed(2)) - el.y;
+    el.x = Number((el.x + dx).toFixed(2));
+    el.y = Number((el.y + dy).toFixed(2));
+    if (el.eyeGroup && !getActiveInstRule(el)?.lockPos) {
+      for (const peer of state.elements) {
+        if (peer !== el && peer.eyeGroup === el.eyeGroup) {
+          peer.x = Number((peer.x + dx).toFixed(2));
+          peer.y = Number((peer.y + dy).toFixed(2));
+        }
+      }
+    }
+  }
+
+  function rotateElementSynced(el, deg) {
+    const newAng = Number(deg.toFixed(1));
+    if (el.eyeGroup && !getActiveInstRule(el)?.lockPos) {
+      const eyeL = state.elements.find(e => e.eyeGroup === el.eyeGroup && e.isEyeLens);
+      const retS = state.elements.find(e => e.eyeGroup === el.eyeGroup && e.isRetina);
+      if (eyeL && retS) {
+        const dist = Math.hypot(retS.x - eyeL.x, retS.y - eyeL.y) || 2.8;
+        const rad = newAng * DEG2RAD;
+        eyeL.angle = newAng;
+        retS.angle = newAng;
+        retS.x = Number((eyeL.x + dist * Math.cos(rad)).toFixed(2));
+        retS.y = Number((eyeL.y + dist * Math.sin(rad)).toFixed(2));
+        return;
+      }
+    }
+    el.angle = newAng;
+  }
+
   function loadPreset(presetId) {
     const p = PRESETS.find(x => x.id === presetId) || PRESETS[0];
     state.activePresetId = p.id;
     state.instrumentLocked = (p.category === 'instrument');
+    state.eyeBeamOnly = (p.id === 'water_refraction');
     state.elements = p.build().map(raw => ({ id: state.nextId++, ...raw }));
-    state.selectedId = state.elements[0]?.id || null;
+    state.selectedId = (p.id === 'water_refraction' ? state.elements[1]?.id : state.elements[0]?.id) || null;
     state.cam = p.cam ? { ...p.cam } : { x: 0, y: 0, scale: 14 };
     pushHistory();
     refreshAll();
@@ -3717,7 +4223,10 @@
     }
 
     const setProp = (prop, val, commit) => {
-      el[prop] = val;
+      if (prop === 'x') moveElementSynced(el, val, el.y);
+      else if (prop === 'y') moveElementSynced(el, el.x, val);
+      else if (prop === 'angle') rotateElementSynced(el, val);
+      else el[prop] = val;
       if (commit) pushHistory();
       render();
       updateElementListUI();
@@ -3761,12 +4270,21 @@
     }
     if (el.type === 'luminous_object') {
       boundSlider('height', t('lblObjHeight'), el.height, 0.4, 12, 0.2, (v, c) => setProp('height', v, c));
-      boundSlider('rayCount', t('lblRayCount'), el.rayCount, 3, 21, 1, (v, c) => setProp('rayCount', v, c));
-      boundSlider('spread', t('lblSpread'), el.spread ?? 45, 0, 120, 1, (v, c) => setProp('spread', v, c));
+      boundSlider('rayCount', t('lblRayCount'), el.rayCount, 3, 41, 1, (v, c) => setProp('rayCount', v, c));
+      boundSlider('spread', t('lblSpread'), el.spread ?? 45, 0, 160, 1, (v, c) => setProp('spread', v, c));
+      if (state.elements.some(e => e.isEyeLens)) {
+        const cb = addCheckboxControl(box, t('lblEyeBeamOnly'), state.eyeBeamOnly, (v) => {
+          state.eyeBeamOnly = v;
+          const inqCb = document.getElementById('cb-inq-eye-beam');
+          if (inqCb) inqCb.checked = v;
+          render();
+        });
+        cb.id = 'cb-insp-eye-beam';
+      }
     }
     let apertureCtrl = null;
     if ('aperture' in el) {
-      apertureCtrl = boundSlider('aperture', t('lblAperture'), el.aperture, 2, 30, 0.5, (v, c) => setProp('aperture', v, c));
+      apertureCtrl = boundSlider('aperture', t('lblAperture'), el.aperture, el.isWater ? 6 : 2, el.isWater ? 60 : 30, 0.5, (v, c) => setProp('aperture', v, c));
     }
     if (el.type === 'thin_lens') {
       let fCtrl = null;
@@ -4051,7 +4569,7 @@
       addSliderControl(box, t('lblWidth'), el.size, 5, 22, 0.5, (v, c) => setProp('size', v, c));
     }
     if (el.type === 'slab') {
-      addSliderControl(box, t('lblWidth'), el.width, 1, 20, 0.5, (v, c) => setProp('width', v, c));
+      addSliderControl(box, t('lblWidth'), el.width, el.isWater ? 10 : 1, el.isWater ? 120 : 20, 0.5, (v, c) => setProp('width', v, c));
     }
     if ('n_d' in el) {
       const matWrap = document.createElement('div');
@@ -4117,8 +4635,8 @@
     `;
     box.appendChild(actions);
 
-    actions.querySelector('#act-snap-axis').onclick = () => { el.y = 0; pushHistory(); refreshAll(); };
-    actions.querySelector('#act-zero-ang').onclick = () => { el.angle = 0; pushHistory(); refreshAll(); };
+    actions.querySelector('#act-snap-axis').onclick = () => { moveElementSynced(el, el.x, 0); pushHistory(); refreshAll(); };
+    actions.querySelector('#act-zero-ang').onclick = () => { rotateElementSynced(el, 0); pushHistory(); refreshAll(); };
     actions.querySelector('#act-dup').onclick = () => duplicateSelected();
     actions.querySelector('#act-del').onclick = () => deleteSelected();
     if (rule?.lockPos) {
@@ -4188,6 +4706,25 @@
       `;
     }
 
+    const wd = traceResult?.waterDiag;
+    if (wd && wd.active) {
+      if (wd.sameMedium) {
+        html += `<div class="badge-pill" style="margin-top:8px;">${t('waterDirectSight')}</div>`;
+      } else if (wd.appDepth !== null && wd.realDepth !== null) {
+        html += `
+          <div class="telemetry-grid" style="margin-top:8px;">
+            <div class="metric-box"><div class="metric-label">${t('waterDepthReal')}</div><div class="metric-value">${wd.realDepth.toFixed(2)} cm</div></div>
+            <div class="metric-box"><div class="metric-label">${t('waterDepthApp')}</div><div class="metric-value">${wd.appDepth.toFixed(2)} cm</div></div>
+          </div>
+          <div class="formula-check">h / n = ${(wd.realDepth / wd.n_d).toFixed(2)} cm (${t('lblIndex').split(' ')[0]} n=${wd.n_d.toFixed(2)})</div>
+        `;
+      } else if (wd.tirBlocked) {
+        html += `<div class="badge-pill" style="margin-top:8px;color:var(--danger);border-color:var(--danger);">${t('waterTirBlind')}</div>`;
+      } else if (wd.outOfFov) {
+        html += `<div class="badge-pill" style="margin-top:8px;color:var(--warning);border-color:var(--warning);">${t('waterOutOfFov')}</div>`;
+      }
+    }
+
     if (!html) {
       box.innerHTML = `<div class="hint-bar">${t('noTelemetry')}</div>`;
     } else {
@@ -4196,26 +4733,63 @@
   }
 
   function fitFEndpointsFromHits(lamHits) {
-    // Reconstruct v(0) and v(1) via linear least squares across all transmitted sample heights
-    const n = lamHits.length;
-    if (n < 2) return null;
-    let sumS = 0, sumV = 0, sumSS = 0, sumSV = 0;
-    let minS = Infinity, maxS = -Infinity;
+    if (lamHits.length < 2) return null;
+    const byLevel = new Map();
     for (const h of lamHits) {
-      const s = h.sourceNorm;
-      sumS += s; sumV += h.v; sumSS += s * s; sumSV += s * h.v;
-      if (s < minS) minS = s;
-      if (s > maxS) maxS = s;
+      const key = Math.round(h.sourceNorm * 1000);
+      if (!byLevel.has(key)) byLevel.set(key, { s: h.sourceNorm, sum: 0, cnt: 0 });
+      const g = byLevel.get(key);
+      g.sum += h.v; g.cnt++;
     }
-    if (maxS - minS < 0.1) return null;
+    const pts = Array.from(byLevel.values()).map(g => ({ s: g.s, v: g.sum / g.cnt }));
+    const hasLensV = lamHits.some(h => Number.isFinite(h.lensV));
+    if (pts.length < (hasLensV ? 3 : 2)) return null;
+    const minS = Math.min(...pts.map(p => p.s)), maxS = Math.max(...pts.map(p => p.s));
+    if (maxS - minS < (hasLensV ? 0.4 : 0.1)) return null;
+
+    if (lamHits.length >= 4 && lamHits.every(h => Number.isFinite(h.lensV))) {
+      const n = lamHits.length;
+      let s1 = 0, s2 = 0, ss = 0, sl = 0, ll = 0, y0 = 0, ys = 0, yl = 0;
+      for (const h of lamHits) {
+        const s = h.sourceNorm, l = h.lensV, v = h.v;
+        s1 += s; s2 += l; ss += s * s; sl += s * l; ll += l * l;
+        y0 += v; ys += v * s; yl += v * l;
+      }
+      const det3 = (m) =>
+        m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
+        m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
+        m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+      const D = det3([[n, s1, s2], [s1, ss, sl], [s2, sl, ll]]);
+      if (Math.abs(D) > 1e-7) {
+        const v0 = det3([[y0, s1, s2], [ys, ss, sl], [yl, sl, ll]]) / D;
+        const ks = det3([[n, y0, s2], [s1, ys, sl], [s2, yl, ll]]) / D;
+        const kl = det3([[n, s1, y0], [s1, ss, ys], [s2, sl, yl]]) / D;
+        let midFrac = 0.50;
+        const midHits = lamHits.filter(h => Math.abs(h.sourceNorm - 0.5) < 0.05);
+        if (midHits.length > 0 && Math.abs(ks) > 1e-4) {
+          const v05 = midHits.reduce((acc, h) => acc + (h.v - kl * h.lensV), 0) / midHits.length;
+          midFrac = clamp((v05 - v0) / ks, 0.25, 0.75);
+        }
+        return { vBase: v0, vTip: v0 + ks, midFrac };
+      }
+    }
+
+    const n = pts.length;
+    let sumS = 0, sumV = 0, sumSS = 0, sumSV = 0;
+    for (const p of pts) { sumS += p.s; sumV += p.v; sumSS += p.s * p.s; sumSV += p.s * p.v; }
     const denom = n * sumSS - sumS * sumS;
     if (Math.abs(denom) < 1e-9) return null;
     const slope = (n * sumSV - sumS * sumV) / denom;
     const v0 = (sumV - slope * sumS) / n;
-    return { vBase: v0, vTip: v0 + slope };
+    let midFrac = 0.50;
+    const pMid = pts.find(p => Math.abs(p.s - 0.5) < 0.05);
+    if (pMid && Math.abs(slope) > 1e-4) {
+      midFrac = clamp((pMid.v - v0) / slope, 0.25, 0.75);
+    }
+    return { vBase: v0, vTip: v0 + slope, midFrac };
   }
 
-  function computeMonitorViewport(screen, hits, interf, hasObjectImage) {
+  function computeMonitorViewport(screen, hits, interf, hasObjectImage, objHitsByLam) {
     const halfAp = (screen.aperture || 20) / 2;
     if (!state.screenAutoFit) {
       return { vCenter: 0, viewHalfCm: halfAp, zoomFactor: 1.0 };
@@ -4225,12 +4799,25 @@
       return { vCenter: interf.vCenter, viewHalfCm, zoomFactor: halfAp / viewHalfCm };
     }
     if (hasObjectImage && hits.length > 0) {
-      const vs = hits.map(h => h.v);
-      const vMin = Math.min(...vs);
-      const vMax = Math.max(...vs);
+      let vMin = Infinity, vMax = -Infinity, usedSmooth = false;
+      if (objHitsByLam && hits.some(h => h.fromProbe)) {
+        const groups = Array.from(objHitsByLam.values());
+        const midGrp = groups[Math.floor(groups.length / 2)];
+        const endpts = midGrp ? fitFEndpointsFromHits(midGrp) : null;
+        if (endpts) {
+          vMin = Math.min(endpts.vBase, endpts.vTip);
+          vMax = Math.max(endpts.vBase, endpts.vTip);
+          usedSmooth = true;
+        }
+      }
+      if (!usedSmooth) {
+        const vs = hits.map(h => h.v);
+        vMin = Math.min(...vs);
+        vMax = Math.max(...vs);
+      }
       const vCenter = (vMin + vMax) / 2;
       const span = Math.max(vMax - vMin, 0.45);
-      const viewHalfCm = clamp(span * 0.68, 0.38, halfAp);
+      const viewHalfCm = clamp(span * (usedSmooth ? 0.72 : 0.68), 0.38, halfAp);
       return { vCenter, viewHalfCm, zoomFactor: halfAp / viewHalfCm };
     }
     if (hits.length > 0) {
@@ -4245,11 +4832,22 @@
     return { vCenter: 0, viewHalfCm: halfAp, zoomFactor: 1.0 };
   }
 
+  function measureBlurHits(hits) {
+    for (const sTarget of [1.0, 0.75, 0.5, 0.25, 0]) {
+      const grp = hits.filter(h => h.sourceNorm === sTarget);
+      if (grp.length > 0) {
+        const sameLam = grp.filter(h => h.wavelength === grp[0].wavelength);
+        if (sameLam.length >= 2) return sameLam;
+      }
+    }
+    return hits.some(h => h.sourceNorm !== null && h.sourceNorm !== undefined) ? [] : hits;
+  }
+
   function renderScreenCanvas(sc, screen, opticHits, interf, objHitsByLam, spread) {
     const sctx = sc.getContext('2d');
     const W = sc.width, H = sc.height;
     const hasObjectImage = objHitsByLam.size > 0;
-    const vp = computeMonitorViewport(screen, opticHits, interf, hasObjectImage);
+    const vp = computeMonitorViewport(screen, opticHits, interf, hasObjectImage, objHitsByLam);
     const vToY = (v) => H / 2 - ((v - vp.vCenter) / vp.viewHalfCm) * (H * 0.44);
     const yToV = (y) => vp.vCenter + ((H / 2 - y) / (H * 0.44)) * vp.viewHalfCm;
     const pxPerCm = (H * 0.44) / vp.viewHalfCm;
@@ -4321,9 +4919,9 @@
         for (const [lam, lamHits] of objHitsByLam) {
           const endpts = fitFEndpointsFromHits(lamHits);
           if (!endpts) continue;
-          const tipGroup = lamHits.filter(h => h.sourceNorm === 1.0);
-          const lamSpread = tipGroup.length >= 2
-            ? (Math.max(...tipGroup.map(h => h.v)) - Math.min(...tipGroup.map(h => h.v)))
+          const mGrp = measureBlurHits(lamHits);
+          const lamSpread = mGrp.length >= 2
+            ? (Math.max(...mGrp.map(h => h.v)) - Math.min(...mGrp.map(h => h.v)))
             : spread;
           // On a retina screen, brain vision rectifies physical optical inversion on the retina
           const vB = screen.isRetina ? (2 * vp.vCenter - endpts.vBase) : endpts.vBase;
@@ -4331,9 +4929,14 @@
           const yBase = vToY(vB);
           const yTip = vToY(vT);
           const hPx = Math.abs(yTip - yBase);
-          const wPx = clamp(hPx * 0.56, 8, W * 0.44);
+          const asp = (screen.isRetina && traceResult?.eyeAspectInfo && traceResult.eyeAspectInfo.uSag > 0.5)
+            ? traceResult.eyeAspectInfo
+            : null;
+          const wPx = asp
+            ? clamp((0.56 * asp.objH * (asp.dRet / asp.uSag)) * pxPerCm, 8, W * 0.66)
+            : clamp(hPx * 0.56, 8, W * 0.44);
           const isInvertedY = yTip > yBase;
-          const brightness = clamp(lamHits.length / Math.max(1, expectedTotalPerLam * 0.72), 0.18, 1.0) * (isMulti ? 0.52 : 1.0);
+          const brightness = clamp(lamHits.length / Math.max(1, (lamHits.some(h => h.fromProbe) ? 42 : expectedTotalPerLam * 0.72)), 0.18, 1.0) * (isMulti ? 0.52 : 1.0);
           const blurPx = lamSpread < 0.04 ? 0 : clamp(lamSpread * pxPerCm * 0.38, 1.0, W * 0.08);
           const col = wavelengthToColor(lam, brightness, false);
 
@@ -4342,15 +4945,17 @@
           const armDir = isInvertedY ? -1 : 1;
           const dy = yTip - yBase;
           const signY = dy >= 0 ? 1 : -1;
-          const strokeT = clamp(hPx * 0.16, 2.8, W * 0.068);
+          const strokeT = clamp(hPx * 0.16, 2.4, W * 0.068);
+          const spineW = asp ? clamp(wPx * 0.28, 2.8, W * 0.08) : strokeT;
+          const midFrac = endpts.midFrac ?? 0.50;
           const y0 = yBase;
           const y1 = yTip;
           const y2 = yTip - signY * strokeT;
-          const y3 = yBase + dy * 0.50 - signY * (strokeT * 0.48);
+          const y3 = yBase + dy * midFrac - signY * (strokeT * 0.48);
           const y4 = y3 + signY * (strokeT * 0.96);
           const x0 = spineX;
-          const x1 = spineX + armDir * strokeT;
-          const x2 = spineX + armDir * wPx * 0.80;
+          const x1 = spineX + armDir * spineW;
+          const x2 = spineX + armDir * Math.max(spineW + 2, wPx * 0.80);
           const x3 = spineX + armDir * wPx;
 
           sctx.save();
@@ -4431,7 +5036,11 @@
       return;
     }
     const rawHits = traceResult?.screenHits.get(screen.id) || [];
-    const opticHits = rawHits.some(h => h.viaOptic) ? rawHits.filter(h => h.viaOptic) : rawHits;
+    const hasEyeLens = state.elements.some(e => e.isEyeLens);
+    const lensFiltered = (screen.isRetina && hasEyeLens)
+      ? rawHits.filter(h => h.viaEyeLens)
+      : (rawHits.some(h => h.viaOptic) ? rawHits.filter(h => h.viaOptic) : rawHits);
+    const opticHits = lensFiltered.some(h => h.fromProbe) ? lensFiltered.filter(h => h.fromProbe) : lensFiltered;
     const interf = traceResult?.interference?.get(screen.id);
 
     // Group luminous-object hits by wavelength and verify >=2 sample levels for F reconstruction
@@ -4445,9 +5054,7 @@
       if (!fitFEndpointsFromHits(grp)) objHitsByLam.delete(lam);
     }
 
-    const tipHits = opticHits.filter(h => h.sourceNorm === 1.0);
-    const tipSameLam = tipHits.length > 0 ? tipHits.filter(h => h.wavelength === tipHits[0].wavelength) : [];
-    const measHits = tipSameLam.length >= 2 ? tipSameLam : (tipHits.length === 0 ? opticHits : []);
+    const measHits = measureBlurHits(opticHits);
     let spread = 0;
     if (measHits.length >= 2) {
       const vs = measHits.map(h => h.v);
@@ -4471,6 +5078,14 @@
       } else {
         statusText = `${t('screenFocusBlur')} (Δv=${spread.toFixed(2)}cm)`;
         statusColor = 'var(--danger)';
+      }
+    } else if (screen.isRetina && traceResult?.waterDiag?.active && !traceResult.waterDiag.sameMedium && opticHits.length === 0) {
+      if (traceResult.waterDiag.tirBlocked) {
+        statusText = t('waterTirBlind');
+        statusColor = 'var(--danger)';
+      } else if (traceResult.waterDiag.outOfFov) {
+        statusText = t('waterOutOfFov');
+        statusColor = 'var(--warning)';
       }
     }
 
@@ -4534,6 +5149,18 @@
     }
   }
 
+  function updateEyeBeamBadge() {
+    const el = document.getElementById('inqEyeBeamStatus');
+    if (!el) return;
+    const d = traceResult?.eyeBeamDiag;
+    if (!state.eyeBeamOnly || !d?.enabled) {
+      el.textContent = '';
+      return;
+    }
+    el.textContent = d.fallback ? t('eyeBeamFallbackBadge') : t('eyeBeamActiveBadge');
+    el.style.color = d.fallback ? 'var(--warning)' : 'var(--accent)';
+  }
+
   function updateInquiryCardUI() {
     const p = PRESETS.find(x => x.id === state.activePresetId) || PRESETS[0];
     document.getElementById('inquiryTitle').textContent = p.title[state.lang];
@@ -4544,8 +5171,18 @@
           <button id="btn-inq-lock-toggle" class="mat-btn${state.instrumentLocked ? '' : ' active'}" style="white-space:nowrap;">${state.instrumentLocked ? t('btnUnlockFree') : t('btnLockInst')}</button>
         </div>`
       : '';
+    const hasWaterEye = p.id === 'water_refraction' || (state.elements.some(e => e.isWater) && state.elements.some(e => e.isEyeLens));
+    const eyeBeamBar = hasWaterEye
+      ? `<div style="display:flex;flex-direction:column;gap:3px;margin-bottom:6px;padding:5px 8px;border-radius:6px;background:var(--bg-card);border:1px solid var(--border);font-size:11px;">
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-weight:600;color:var(--text-primary);">
+            <span>${t('lblEyeBeamOnly')}</span>
+            <input type="checkbox" id="cb-inq-eye-beam" ${state.eyeBeamOnly ? 'checked' : ''} />
+          </label>
+          <span id="inqEyeBeamStatus" style="font-size:10.5px;"></span>
+        </div>`
+      : '';
     document.getElementById('inquiryBody').innerHTML = `
-      ${instBar}
+      ${instBar}${eyeBeamBar}
       <div>${p.desc[state.lang]}</div>
       <div class="inquiry-formula">${p.formula}</div>
       <ul class="inquiry-tasks">${tasksHtml}</ul>
@@ -4558,11 +5195,22 @@
         refreshAll();
       });
     }
+    const eyeCb = document.getElementById('cb-inq-eye-beam');
+    if (eyeCb) {
+      eyeCb.addEventListener('change', () => {
+        state.eyeBeamOnly = eyeCb.checked;
+        const inspCb = document.getElementById('cb-insp-eye-beam');
+        if (inspCb) inspCb.checked = eyeCb.checked;
+        render();
+      });
+      updateEyeBeamBadge();
+    }
   }
 
   function updateLanguageUI() {
     document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
     document.getElementById('ui-app-title').textContent = t('appTitle');
+    document.getElementById('ui-preset-label').textContent = t('presetLabel');
     document.getElementById('ui-axis-snap').textContent = t('axisSnap');
     document.getElementById('ui-grid-snap').textContent = t('gridSnap');
     document.getElementById('ui-angles').textContent = t('angles');
@@ -4626,6 +5274,9 @@
     const el = state.elements.find(e => e.id === state.selectedId);
     if (!el || getActiveInstRule(el)?.lockPos) return;
     const copy = { ...JSON.parse(JSON.stringify(el)), id: state.nextId++, x: el.x + 2, y: el.y + 2 };
+    delete copy.eyeGroup;
+    delete copy.isEyeLens;
+    delete copy.isRetina;
     state.elements.push(copy);
     state.selectedId = copy.id;
     pushHistory();
@@ -4636,7 +5287,11 @@
     if (!state.selectedId) return;
     const el = state.elements.find(e => e.id === state.selectedId);
     if (getActiveInstRule(el)?.lockPos) return;
-    state.elements = state.elements.filter(e => e.id !== state.selectedId);
+    if (el?.eyeGroup) {
+      state.elements = state.elements.filter(e => e.eyeGroup !== el.eyeGroup);
+    } else {
+      state.elements = state.elements.filter(e => e.id !== state.selectedId);
+    }
     state.selectedId = null;
     pushHistory();
     refreshAll();
@@ -4692,7 +5347,15 @@
       } else if (el.type === 'prism' || el.type === 'right_prism') {
         hit = pointInPolygon(loc.u, loc.v, getPrismVerticesLocal(el));
       } else if (el.type === 'slab') {
-        hit = Math.abs(loc.u) <= (el.width || 8) / 2 + 0.5 && Math.abs(loc.v) <= (el.aperture || 16) / 2 + 0.5;
+        const hw = (el.width || 8) / 2, hh = (el.aperture || 16) / 2;
+        if (el.isWater) {
+          const onTop = Math.abs(loc.v - hh) < 1.1 && Math.abs(loc.u) <= hw + 0.5;
+          const onSide = (Math.abs(Math.abs(loc.u) - hw) < 0.9 && Math.abs(loc.v) <= hh + 0.5)
+            || (Math.abs(loc.v + hh) < 0.9 && Math.abs(loc.u) <= hw + 0.5);
+          hit = onTop || onSide;
+        } else {
+          hit = Math.abs(loc.u) <= hw + 0.5 && Math.abs(loc.v) <= hh + 0.5;
+        }
       } else if (el.type === 'thick_lens') {
         const g = getThickLensGeometry(el);
         hit = Math.abs(loc.v) <= g.hEff + 0.5 && loc.u >= g.surfU1(0) - 0.8 && loc.u <= g.surfU2(0) + 0.8;
@@ -4705,6 +5368,14 @@
         hit = Math.abs(loc.u) < 1.3 && Math.abs(loc.v) <= hh;
       }
       if (hit) return { mode: 'move', el };
+    }
+    // Allow clicking inside standalone eyeball globe to drag the eye unit
+    for (const eyeL of state.elements) {
+      if (!eyeL.isEyeLens || !eyeL.eyeGroup) continue;
+      const loc = toLocal(eyeL, wx, wy);
+      if (loc.u >= -0.7 && loc.u <= 3.1 && Math.abs(loc.v) <= 2.1) {
+        return { mode: 'move', el: eyeL };
+      }
     }
     return null;
   }
@@ -4769,17 +5440,19 @@
         nx = Math.round(nx * 2) / 2;
         ny = Math.round(ny * 2) / 2;
       }
-      if (state.axisSnap && Math.abs(ny) < 1.1 && dragTarget.type !== 'blocker') {
+      if (state.axisSnap && Math.abs(ny) < 1.1 && dragTarget.type !== 'blocker' && !dragTarget.isWater) {
         ny = 0;
       }
-      dragTarget.x = Number(nx.toFixed(2));
-      dragTarget.y = Number(ny.toFixed(2));
+      moveElementSynced(dragTarget, nx, ny);
       refreshAll();
     } else if (dragMode === 'rotate' && dragTarget) {
-      let deg = Math.atan2(w.y - dragTarget.y, w.x - dragTarget.x) * RAD2DEG;
+      const pivot = (dragTarget.eyeGroup && dragTarget.isRetina)
+        ? (state.elements.find(e => e.eyeGroup === dragTarget.eyeGroup && e.isEyeLens) || dragTarget)
+        : dragTarget;
+      let deg = Math.atan2(w.y - pivot.y, w.x - pivot.x) * RAD2DEG;
       if (ev.shiftKey) deg = Math.round(deg / 15) * 15;
       else if (Math.abs(deg) < 1.0) deg = 0;
-      dragTarget.angle = Number(deg.toFixed(1));
+      rotateElementSynced(dragTarget, deg);
       refreshAll();
     } else if ((dragMode === 'ruler_move' || dragMode === 'prot_move') && dragTarget) {
       dragTarget.x = w.x - dragOffset.x;
@@ -4847,10 +5520,12 @@
       const el = state.elements.find(e => e.id === state.selectedId);
       if (!el || getActiveInstRule(el)?.lockPos) return;
       const step = ev.shiftKey ? 2 : 0.5;
-      if (ev.key === 'ArrowLeft') el.x -= step;
-      if (ev.key === 'ArrowRight') el.x += step;
-      if (ev.key === 'ArrowUp') el.y += step;
-      if (ev.key === 'ArrowDown') el.y -= step;
+      let nx = el.x, ny = el.y;
+      if (ev.key === 'ArrowLeft') nx -= step;
+      if (ev.key === 'ArrowRight') nx += step;
+      if (ev.key === 'ArrowUp') ny += step;
+      if (ev.key === 'ArrowDown') ny -= step;
+      moveElementSynced(el, nx, ny);
       pushHistory();
       refreshAll();
     }

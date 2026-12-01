@@ -23,11 +23,11 @@
 - **反射镜面型对比**：凹/凸面镜支持一键在普通球面（$f \approx R/2$ 近轴近似、宽光束形成焦散曲线）与理想抛物面（$u = -v^2/(4f)$ 零球差聚焦）之间切换对比。  
   **Spherical vs. Parabolic Mirror**: Toggles smoothly between spherical mirrors (showing caustic foreshortening on wide beams) and parabolic mirrors ($u = -v^2/(4f)$ aberration-free focusing).
 
-### 3. 🔭 13 个教学实验与写实比例光学仪器预设 / 13 Teaching Presets & Realistic Instrument Cutaways
-- **8 个经典物理实验预设（Basic Optics 1\~8）**：涵盖凸透镜成像规律、遮挡半边透镜成像之谜、三棱镜色散与最小偏向角、全反射与直角棱镜、厚透镜球差与色差、平行玻璃砖侧移定量验证、凹面反射镜焦散 vs 抛物面、杨氏双缝干涉与彩色条纹。  
-  **8 Classic Physics Experiments (1\~8)**: Lens equation, half-blocked lens brightness vs. completeness, prism minimum deviation, TIR breakdown, thick-lens aberrations, glass slab lateral shift, concave caustic vs. parabola, and Young's double-slit white-light interference.
-- **5 台写实比例实体光学仪器预设（Optical Instruments 9\~13）**：包括**开普勒望远镜**、**伽利略望远镜**、**牛顿反射式望远镜**、**复式显微镜**与**单反相机五棱镜取景器**。  
-  **5 Realistic-Proportion Optical Instruments (9\~13)**: **Keplerian Refractor**, **Galilean Telescope**, **Newtonian Reflector**, **Compound Microscope**, and **SLR Pentaprism Viewfinder**.
+### 3. 🔭 14 个教学实验与写实比例光学仪器预设 / 14 Teaching Presets & Realistic Instrument Cutaways
+- **9 个经典物理实验预设（Basic Optics 1\~9）**：涵盖凸透镜成像规律、遮挡半边透镜成像之谜、三棱镜色散与最小偏向角、全反射与直角棱镜、厚透镜球差与色差、平行玻璃砖侧移定量验证、凹面反射镜焦散 vs 抛物面、杨氏双缝干涉与彩色条纹，以及**液面折射与视深虚像（支持自由拖拽水下/水上物体与刚体人眼、体验水面全反射盲区）**。  
+  **9 Classic Physics Experiments (1\~9)**: Lens equation, half-blocked lens brightness vs. completeness, prism minimum deviation, TIR breakdown, thick-lens aberrations, glass slab lateral shift, concave caustic vs. parabola, Young's double-slit white-light interference, and **Apparent Depth & Water-Surface Refraction with draggable object & rigid eyeball**.
+- **5 台写实比例实体光学仪器预设（Optical Instruments 1\~5）**：包括**开普勒望远镜**、**伽利略望远镜**、**牛顿反射式望远镜**、**复式显微镜**与**单反相机五棱镜取景器**。  
+  **5 Realistic-Proportion Optical Instruments (1\~5)**: **Keplerian Refractor**, **Galilean Telescope**, **Newtonian Reflector**, **Compound Microscope**, and **SLR Pentaprism Viewfinder**.
 - **真实人眼规格与精密剖面外框**：统一 `3.0 cm` 人眼晶状体、贴合目镜后杯的 `2.0 \~ 2.2 cm` 眼点距、`2.8 cm` 眼球深度与 `2.6 cm` 视网膜光屏（防绕射穿帮）；画布自动绘制遮光罩、阶梯镜筒、牛顿 OTA 与副镜蜘蛛架、显微镜载物台/C 臂、单反紧凑五棱镜（含菲涅耳对焦屏场镜）及解剖级人眼剖面（角膜、巩膜、虹膜、视神经柱），并支持结构锁定与安全滑块限位。  
   **Realistic Eyeball Scale & Instrument Cutaways**: Standardizes `3.0 cm` eye lens, `2.0 \~ 2.2 cm` eye relief, `2.8 cm` globe depth, and `2.6 cm` retina screen to prevent ray bypass; draws detailed mechanical cutaways (dew shields, stepped focusers, OTA/spider struts, stage C-arms, compact pentaprism with Fresnel condenser, anatomical eyeball) with parameter safety locks.
 

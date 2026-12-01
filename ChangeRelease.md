@@ -11,6 +11,81 @@ This document records all verified feature milestones and key fixes of OpticsLab
 
 ---
 
+## [v1.2612012155] - 2026-12-01 21:55
+
+### 消除液面人眼监视器「F」成像宽度连续拖拽抖动 / Eliminate "F" Width Jitter During Continuous Distance Changes
+- **精确弧矢光程二分求解 + 平滑自动缩放边界 / Analytic Snell Bisection `uSag` & Smooth Probe-Fit Auto-Fit Bounds**
+  1. **修复离焦角度采样跳变引起的 `eyeAspectInfo` 抖动**：将 `probeEyeRay` 内通过离散最小 `|lensV|` 胜出光线选取 `uSag` 的逻辑（会随距离微调在上下物点与 `0.78°` 探测步长之间来回跳档），替换为对物体中心 `pMid` 与眼瞳 `eyeLens` 之间跨水面的 **28 步单调二分精确斯涅尔定律求解**，直接给出光滑连续的 3D 弧矢等效物距 $u_{\text{sag}} = \frac{n_{\text{air}}}{n_w} L_1 + L_2$。
+  2. **修复自动放大（Auto-Fit）边缘截断引起的 `pxPerCm` 锯齿**：在 `computeMonitorViewport()` 中对高密度眼瞳探测成像（`h.fromProbe`）改为直接基于 `fitFEndpointsFromHits()` 的平滑主光线端点 `[vBase, vTip]` 计算 `vCenter` 与 `viewHalfCm`，消除最外缘光线进出眼瞳孔径造成的缩放比例锯齿抖动。
+  3. 在 `x = -18.5 \~ -1.0 cm` 连续扫描（`0.1 cm` 步长）与 `18/18` 回归测试中验证成像宽高变化光滑连续。
+  1. Replaced discrete best-ray `eyeAspectInfo` selection inside `probeEyeRay` with a **28-step monotonic Snell bisection** between `pMid` and `eyeLens`, producing a strictly continuous $u_{\text{sag}} = (n_{\text{air}}/n_w)L_1 + L_2$.
+  2. Updated `computeMonitorViewport()` to derive `Auto-Fit` framing from smooth `fitFEndpointsFromHits()` chief-ray endpoints when probe hits are present, eliminating `pxPerCm` sawtooth jitter from rim rays clipping the pupil boundary.
+  3. Verified `18/18 PASS` regression checks and smooth sweeps across `x = -18.5 \~ -1.0 cm`.
+
+---
+
+## [v1.2612012145] - 2026-12-01 21:45
+
+### 水下折射真实变形渲染（横纵压扁/拉伸畸变 + 非线性中杠偏移 + 近临界角稳像）/ True Underwater Aspect & Non-Linear Distortion on Retina Monitor
+- **物理级横纵比与非线性变形呈现 / True 3D Sagittal Aspect Ratio & Non-Linear Bar Position**
+  1. 在 `traceAllRays()` 的主光线探测中同步求解 3D 弧矢等效物距 $u_{\text{sag}} = \frac{n_2}{n_1} L_1 + L_2$（`eyeAspectInfo`），使 `renderScreenCanvas()` 中的「F」横向宽度按真实横向角放大率计算，而垂直高度严格遵循入射面内的液面折射压缩，从而在接近临界角时真实呈现水下物体**变扁、变矮变胖**（或水下看水上物体被拉高）的视觉畸变。
+  2. 在 `fitFEndpointsFromHits()` 中基于 3×3 最小二乘解出的离焦斜率 $k_{\text{defocus}}$ 消除离焦后计算 `sNorm = 0.5` 真实中横杠占比 `midFrac`，还原液面折射导致上下半部非线性压缩/拉伸的比例偏移。
+  3. 同步为 `probeEyeRay` 增设近临界角 `0.15°` 局部加密补采与跨高度 `measureBlurHits` 兜底测量，消除因角放大率陡增导致单光线掉帧时 `blurPx` 突变归零的问题；补充 `verify_physics.mjs` **Test 18e** 验证（18/18 PASS）。
+  1. Computed the 3D sagittal optical path $u_{\text{sag}} = (n_2/n_1)L_1 + L_2$ (`eyeAspectInfo`) in `traceAllRays()`, decoupling horizontal angular width from vertical tangential refraction compression in `renderScreenCanvas()` so underwater "F" visibly squashes near the critical angle.
+  2. Extracted defocus-corrected `midFrac` at `sNorm = 0.5` in `fitFEndpointsFromHits()` to render non-linear upper/lower vertical warping instead of a fixed 50% crossbar.
+  3. Added adaptive `0.15°` local probe subdivision near $\theta_c$ and cross-level `measureBlurHits()` fallback to prevent `blurPx` from snapping to zero when tip rays thin down to 1 hit; verified via **Test 18e** (`18/18 PASS`).
+
+---
+
+## [v1.2612012133] - 2026-12-01 21:33
+
+### 液面情景新增「仅显示入眼成像光束」开关与全反射自动回退展示 / Eye-Imaging Beam Toggle & Auto-Fallback to Multi-Angle Fan
+- **教科书级精简入眼成像光束 + 阻挡自动回退 / Textbook Clean Eye-Imaging Beam (`eyeBeamOnly`) with Auto-Fallback**
+  1. 在液面折射预设（`water_refraction`）中默认开启 `state.eyeBeamOnly`：基于 `probeEyeRay` 探测出的入眼角度，在画布上仅绘制物体端点（基点 `sNorm = 0` 与顶端 `sNorm = 1`）各自上/中/下 3 条代表性入眼折射光线（后台仍保留完整 5 高度眼瞳探测保证视网膜精确无抖动成像）。
+  2. 当物体移入全反射（TIR）盲区或超出视野导致 `probeRetinaHits === 0` 时，自动回退绘制默认的多角度发散光束，直观展示水面全反射或光路偏离原因，并在探究卡实时显示状态提示（`#inqEyeBeamStatus`）。
+  3. 在左上角「探究实验指引」卡片（`#cb-inq-eye-beam`）与「发光物体」右侧属性面板（`#cb-insp-eye-beam`）同步提供开关。
+  1. Enabled `state.eyeBeamOnly` by default in `water_refraction`, drawing only 3 representative pupil-spanning rays per endpoint (`sNorm = 0` and `sNorm = 1`) from `probeEyeRay` while preserving full 5-height background retina imaging.
+  2. Automatically falls back to the full multi-angle diverging fan whenever `probeRetinaHits === 0` (TIR blind zone or out-of-FOV) with a live status indicator (`#inqEyeBeamStatus`) to visualize total internal reflection.
+  3. Added synchronized toggles in both the Inquiry Card (`#cb-inq-eye-beam`) and Luminous Object inspector (`#cb-insp-eye-beam`).
+
+---
+
+## [v1.2612012124] - 2026-12-01 21:24
+
+### 液面情景平滑稳像、主光线 3×3 拟合与精确 TIR/视野区分修复 / Water Preset Stability, Chief-Ray 3×3 Fit & Exact TIR vs. FOV Detection
+- **消除横向拖拽时的跳变与偶发倒像 / Eliminated Size Jumping & Occasional Inversion During Horizontal Dragging**
+  1. 在 `traceAllRays()` 中为液面人眼情景增设高密度无绘制眼瞳探测通道（`probeEyeRay`：`181` 角度单色 / `121` 角度白光，不增加画布线数负担），彻底消除离散光束间隙导致的掉帧与边缘跳变。
+  2. 严格限定 `isEyeLens` 仅接受前表面（`locD.u > 0`）入瞳光线，且 `isRetina` 监视器仅采纳经晶状体折射的 `viaEyeLens` 命中点，杜绝背面/旁路光线漏入导致脑补倒像反转。
+  3. 升级 `fitFEndpointsFromHits()`：在存在 `lensV` 眼瞳坐标时采用 3×3 最小二乘 $(1, s, v_{\text{lens}})$ 求解主光线像高（并要求至少 `3` 个高度采样且跨度 $\ge 0.4$），完全消除失焦及边缘裁切引起的大小跳动与符号翻转。
+  1. Added a dense, zero-draw pupil probe pass (`probeEyeRay`: `181` mono / `121` spectral angles) in `traceAllRays()` for water-surface eye imaging, eliminating discrete-ray gaps without cluttering the canvas.
+  2. Enforced front-pupil entry (`locD.u > 0`) on `isEyeLens` and strict `viaEyeLens` filtering on `isRetina` screens to prevent back-of-eye leakage inversions.
+  3. Upgraded `fitFEndpointsFromHits()` to a 3×3 OLS fit over $(1, s, v_{\text{lens}})$ evaluated at $v_{\text{lens}} = 0$ (requiring $\ge 3$ sample levels), removing defocus/clipping size jumps and flips.
+
+- **精确区分全反射盲区与超出视野/发散角 / Exact TIR Blind Zone vs. Out-of-FOV Classification**
+  1. 改由物体中心指向人眼的直视线与液面交点精确判定是否发生全反射（`tirBlocked`），与超出人眼视野或发散角范围（`outOfFov`）区分展示；同步更新 `verify_physics.mjs` **Test 18**（18/18 PASS）。
+  1. Replaced loose 0-hit TIR fallback with exact line-of-sight water-surface TIR verification (`tirBlocked` vs. `outOfFov`), verified across horizontal sweeps in **Test 18** (`18/18 PASS`).
+
+---
+
+## [v1.2612012106] - 2026-12-01 21:06
+
+### 新增液面折射与视深虚像预设、顶栏预设菜单体验修复与仪器编号重排 / Liquid Surface Refraction Preset, Preset Bar UX Fix & Instrument Renumbering
+- **新增基础光学实验 9「液面折射与视深虚像 (人眼成像)」/ New Preset 9: Apparent Depth & Water Surface Refraction (`water_refraction`)**
+  1. 在液槽水体（`n_d = 1.33`）下方放置可自由拖拽的发光物体「F」，经液面 Snell 折射进入斜上方 `3.0 cm` 人眼晶状体与 `2.6 cm` 视网膜光屏，在视网膜监视器中实时呈现清晰正立「F」像（默认 `f_eye = 2.23 cm`，`tipSpread < 0.04 cm`）。
+  2. 扩展 `traceAllRays()` 对出射液面并入眼的光线进行反向延长线聚类，在画布中直接绘制**高于实物的虚线「虚像 (视深)」**箭头，并在遥测区实时显示实际深度 $h$ 与视深 $h'$。
+  3. 支持全自由拖拽与刚体眼球绑定（`eyeGroup`）：可将物体拖出水面、将人眼拖入水下观察岸上物体，或在临界角 $\theta_c \approx 48.8^\circ$ 之外观察水面全反射（TIR）盲区；同步补充 `verify_physics.mjs` **Test 18**（18/18 PASS）。
+  1. Added `water_refraction` (`n_d = 1.33` water body, free-draggable underwater `luminous_object` + rigid `3.0 cm` / `2.6 cm` anatomical eye) rendering a sharp perceived upright "F" on the retina (`f_eye = 2.23 cm`, `tipSpread < 0.04 cm`).
+  2. Extended `traceAllRays()` to cluster backward extensions of eye-entering refracted rays and draw the **raised dashed Virtual Image** arrow on canvas along with real depth $h$ vs. apparent depth $h'$ telemetry.
+  3. Enabled rigid-body eyeball dragging/rotation (`eyeGroup`), supporting underwater eye placement, above-water object dragging, and water-surface TIR blind-zone detection; verified via **Test 18** (`18/18 PASS`).
+
+- **顶栏预设菜单交互修复与编号重排 / Preset Menu Hover Fix, Left Label & Instrument Renumbering**
+  1. 在预设下拉菜单左侧新增双语标签「**预设情景** / **Preset**」（`#ui-preset-label`），并分离 `select:hover` 与 `button:hover` 样式、显式指定 `option` / `optgroup` 实体背景色，消除鼠标悬停在下拉框上时高亮色延伸至整个展开菜单的问题。
+  2. 将「实际光学仪器」分组内 5 台设备编号由 `9\~13` 重设为 **`1\~5`**，与「基础光学原理 `1\~9`」分组各自独立顺排。
+  1. Added the left-side **"预设情景 / Preset"** label (`#ui-preset-label`) and separated `select:hover` from `button:hover` with explicit `option`/`optgroup` background styling so hover tint no longer bleeds across the expanded native dropdown popup.
+  2. Renumbered the 5 Optical Instrument presets from `9\~13` to **`1\~5`**, cleanly separating numbering from Fundamental Optics `1\~9`.
+
+---
+
 ## [v1.2612012015] - 2026-12-01 20:15
 
 ### 5 台光学仪器写实比例重构、写实设备轮廓升级、牛顿调焦与单反成像修复 / Realistic-Proportion Instrument Rework, Cutaway Outlines, Newtonian Focusing & SLR Finder Fix
