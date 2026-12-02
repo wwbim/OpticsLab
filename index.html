@@ -721,6 +721,7 @@
   const I18N = {
     zh: {
       appTitle: 'OpticsLab 光学实验室',
+      docTitle: 'OpticsLab · 几何光学互动教学实验室',
       axisSnap: '光轴吸附',
       gridSnap: '网格对齐',
       angles: '法线角度',
@@ -861,6 +862,7 @@
     },
     en: {
       appTitle: 'OpticsLab Interactive',
+      docTitle: 'OpticsLab · Interactive Geometric Optics Lab',
       axisSnap: 'Axis Snap',
       gridSnap: 'Grid Snap',
       angles: 'Normals & Angles',
@@ -1002,8 +1004,23 @@
   /* =========================================================================
    * 2. STATE & HISTORY
    * ========================================================================= */
+  const LANG_STORAGE_KEY = 'opticslab_lang';
+
+  function detectInitialLanguage() {
+    try {
+      const saved = localStorage.getItem(LANG_STORAGE_KEY);
+      if (saved === 'zh' || saved === 'en') return saved;
+    } catch (_) {}
+    const primary = (
+      (typeof navigator !== 'undefined' && Array.isArray(navigator.languages) && navigator.languages[0]) ||
+      (typeof navigator !== 'undefined' && (navigator.language || navigator.userLanguage)) ||
+      ''
+    ).toLowerCase();
+    return primary.startsWith('zh') ? 'zh' : 'en';
+  }
+
   const state = {
-    lang: 'zh',
+    lang: detectInitialLanguage(),
     theme: 'dark',
     axisSnap: true,
     gridSnap: false,
@@ -5209,6 +5226,7 @@
 
   function updateLanguageUI() {
     document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+    document.title = t('docTitle');
     document.getElementById('ui-app-title').textContent = t('appTitle');
     document.getElementById('ui-preset-label').textContent = t('presetLabel');
     document.getElementById('ui-axis-snap').textContent = t('axisSnap');
@@ -5570,6 +5588,7 @@
 
     document.getElementById('btn-lang').addEventListener('click', () => {
       state.lang = state.lang === 'zh' ? 'en' : 'zh';
+      try { localStorage.setItem(LANG_STORAGE_KEY, state.lang); } catch (_) {}
       updateLanguageUI();
     });
 

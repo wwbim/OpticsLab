@@ -11,6 +11,19 @@ This document records all verified feature milestones and key fixes of OpticsLab
 
 ---
 
+## [v1.2612021923] - 2026-12-02 19:23
+
+### 浏览器主语言自动检测、非中英文默认英文与手动切换记忆 / Browser Language Auto-Detection, English Fallback & Manual Persistence
+- **智能初始语言检测 + 无刷新页签标题同步 / Smart Initial Locale Detection & Dynamic Document Title**
+  1. 新增 `detectInitialLanguage()`：首次打开且无本地记录时，优先读取浏览器首选主语言（`navigator.languages[0]` / `navigator.language`），`zh*`（含简繁体 `zh-CN` / `zh-TW` / `zh-HK` 等）自动选择中文，英语及其他所有语种默认使用英文。
+  2. 点击顶栏语言切换按钮后安全记录 `localStorage`（`opticslab_lang`），刷新后优先保留用户手动选择（无存储权限环境下自动平滑降级）。
+  3. 在 `updateLanguageUI()` 中同步更新 `document.title` 与 `<html lang>`，并随同 [`optics-lab.html`](./optics-lab.html) 同步生成 [`index.html`](./index.html) 同构入口供 GitHub Pages 直接使用。
+  1. Added `detectInitialLanguage()` to inspect primary browser locale (`navigator.languages[0]` / `navigator.language`), selecting `'zh'` for `zh*` variants and defaulting to `'en'` for English and all other locales.
+  2. Persists manual language switches in `localStorage` (`opticslab_lang`) with safe fallback when storage is unavailable.
+  3. Synced `document.title` inside `updateLanguageUI()` and provided identical [`index.html`](./index.html) alongside [`optics-lab.html`](./optics-lab.html) for GitHub Pages root deployment.
+
+---
+
 ## [v1.2612012155] - 2026-12-01 21:55
 
 ### 消除液面人眼监视器「F」成像宽度连续拖拽抖动 / Eliminate "F" Width Jitter During Continuous Distance Changes
