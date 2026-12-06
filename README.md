@@ -1,9 +1,9 @@
 # OpticsLab 🔬
 
-> **纯前端、100% 离线单文件二维几何与波动光学互动教学实验室**  
-> **A Pure Client-Side, 100% Offline Standalone 2D Geometric & Wave Optics Teaching Lab**  
-> 原生 HTML5 Canvas 2D 驱动 • 零外部依赖 • 单文件便携式交付  
-> Powered by Native HTML5 Canvas 2D • Zero External Dependency • Single-File Portable Deliverable
+> **纯前端、100% 离线单文件 2D / 2.5D 几何与波动光学互动教学实验室**  
+> **A Pure Client-Side, 100% Offline Standalone 2D / 2.5D Geometric & Wave Optics Teaching Lab**  
+> HTML5 Canvas 2D + Three.js WebGL 2.5D 融合驱动 • 零外部依赖 • 单文件便携式交付  
+> Powered by HTML5 Canvas 2D + Three.js WebGL 2.5D • Zero External Dependency • Single-File Portable Deliverable
 
 ---
 
@@ -28,8 +28,8 @@
   **9 Classic Physics Experiments (1\~9)**: Lens equation, half-blocked lens brightness vs. completeness, prism minimum deviation, TIR breakdown, thick-lens aberrations, glass slab lateral shift, concave caustic vs. parabola, Young's double-slit white-light interference, and **Apparent Depth & Water-Surface Refraction with draggable object & rigid eyeball**.
 - **5 台写实比例实体光学仪器预设（Optical Instruments 1\~5）**：包括**开普勒望远镜**、**伽利略望远镜**、**牛顿反射式望远镜**、**复式显微镜**与**单反相机五棱镜取景器**。  
   **5 Realistic-Proportion Optical Instruments (1\~5)**: **Keplerian Refractor**, **Galilean Telescope**, **Newtonian Reflector**, **Compound Microscope**, and **SLR Pentaprism Viewfinder**.
-- **真实人眼规格与精密剖面外框**：统一 `3.0 cm` 人眼晶状体、贴合目镜后杯的 `2.0 \~ 2.2 cm` 眼点距、`2.8 cm` 眼球深度与 `2.6 cm` 视网膜光屏（防绕射穿帮）；画布自动绘制遮光罩、阶梯镜筒、牛顿 OTA 与副镜蜘蛛架、显微镜载物台/C 臂、单反紧凑五棱镜（含菲涅耳对焦屏场镜）及解剖级人眼剖面（角膜、巩膜、虹膜、视神经柱），并支持结构锁定与安全滑块限位。  
-  **Realistic Eyeball Scale & Instrument Cutaways**: Standardizes `3.0 cm` eye lens, `2.0 \~ 2.2 cm` eye relief, `2.8 cm` globe depth, and `2.6 cm` retina screen to prevent ray bypass; draws detailed mechanical cutaways (dew shields, stepped focusers, OTA/spider struts, stage C-arms, compact pentaprism with Fresnel condenser, anatomical eyeball) with parameter safety locks.
+- **真实人眼规格与不透明工程剖切外壳 (`2D ↔ 2.5D`)**：统一 `3.0 cm` 人眼晶状体、贴合目镜后杯的 `2.0 \~ 2.2 cm` 眼点距、`2.8 cm` 眼球深度与 `2.6 cm` 视网膜光屏（防绕射穿帮）；2D 绘制精密矢量剖面，2.5D 自动构建面向相机敞开的不透明暗色金属剖切壳体（遮光罩、阶梯镜筒、牛顿 OTA 侧调焦开窗与蜘蛛架、显微镜全包围鼻轮物镜与 C 臂、单反相机机身剖面与无畸变晶体五棱镜）及多层次解剖级眼球，并支持结构锁定与安全滑块限位。  
+  **Realistic Eyeball Scale & Opaque Cutaway Housings (`2D ↔ 2.5D`)**: Standardizes `3.0 cm` eye lens, `2.0 \~ 2.2 cm` eye relief, `2.8 cm` globe depth, and `2.6 cm` retina screen to prevent ray bypass; draws crisp 2D schematic overlays alongside solid dark-anodized cutaway 3D housings in 2.5D (dew shields, stepped focusers, notched Newtonian OTA + spider vane, enclosed microscope nosepiece + C-arm, sculpted SLR camera body + crystal pentaprism, layered eyeball) with parameter safety locks.
 
 ### 4. 🖥️ 定量光路遥测与正方形实时光屏监视器 / Quantitative Telemetry & Live Square Screen Monitor
 - **高斯成像公式实时验算**：在画布共轴体系下自动识别发光物体与主成像元件，实时计算物距 $u$、像距 $v$、缩放比 $m$ 及 $1/u + 1/v$ 验证值，支持「对齐最清晰像距」一键吸附。  
@@ -40,8 +40,8 @@
 ### 5. 🛠️ 课堂演示工具与单文件便携交付 / Classroom Tools & Single-File Standalone Distribution
 - **纯单文件零依赖**：全部界面、逻辑与物理渲染引擎内置于单个 `optics-lab.html` 文件中，双击即可在任意现代浏览器离线运行。  
   **Zero-Dependency Single File**: Entire application resides inside `optics-lab.html`; double-click to run offline in any modern browser without build steps or local servers.
-- **教学辅助完整**：内置可拖拽旋转**直尺**与**360° 量角器**、光轴/网格吸附、法线角度标注、特殊光线与反向延长线开关、快照式撤销/重做、暗室深色模式 / 课堂亮色投影主题，以及中英文（`EN / 中`）无刷新瞬时切换。  
-  **Complete Teaching Toolkit**: Interactive ruler and 360° protractor, axis/grid snapping, normal-angle readouts, principal/virtual rays, Undo/Redo history, Dark Lab / Light Classroom themes, and instant Chinese/English localization.
+- **教学辅助与双模一键互切完整**：支持顶栏单按钮整块点击一键平滑切换 **`2D 简图 ↔ 2.5D 立体`**（2.5D 支持画布微倾环视、真实玻璃透射、256×256 有机水波焦散与高光圆柱光束光晕），内置可拖拽旋转**直尺**与**360° 量角器**、光轴/网格吸附、法线角度标注、特殊光线与反向延长线开关、快照式撤销/重做、暗室高对比度深色视觉，以及中英文（`EN / 中`）无刷新瞬时切换。  
+  **Complete Teaching Toolkit & Single-Click `2D ↔ 2.5D` Switching**: Features a single-pill smooth toggle between **`2D` Schematic & `2.5D` Studio** (with gentle 3D orbit, true glass refraction, organic water ripples + caustics, and cylindrical laser beam halos), interactive ruler and 360° protractor, axis/grid snapping, normal-angle readouts, principal/virtual rays, Undo/Redo history, Dark Lab visual focus, and instant Chinese/English localization.
 
 ---
 

@@ -11,6 +11,23 @@ This document records all verified feature milestones and key fixes of OpticsLab
 
 ---
 
+## [v1.2612070055] - 2026-12-07 00:55
+
+### 2D ↔ 2.5D 立体融合渲染、物理光学材质与不透明剖切仪器系统 / Hybrid 2D ↔ 2.5D Studio Renderer, Physical Optical Glass & Opaque Cutaway Instruments
+- **Three.js 2.5D 物理渲染融合（100% 离线单文件交付）/ Three.js 2.5D Physical Optics Fusion (Standalone Offline HTML)**
+  1. **一体点击互切的 `2D 简图 / 2.5D 立体` 视图模式**：默认进入 `2.5D 立体` 视图，顶栏提供单一整枚互切按钮（点击任意位置即平滑推拉 `FOV 12° \~ 36°` 完成 `~370 ms` 无缝转换），与 `2D 简图` 共用光路核心与交互坐标，保留直尺、量角器、去重角度标注、反向延长线及 `3×` 旋转手柄。
+  2. **16 类物理光学元件与真实光束表现**：内置 `RoomEnvironment` 环境反射与 `transmission: 1.0` 玻璃材质（无镜框自反射重影，棱镜/厚透镜/玻璃砖内部光路清晰穿透可见）、3D 圆柱高斯光晕、共线白光合并叠加、连续 7 色棱镜色散，以及 256×256 有机水波法线与 GLSL 水底焦散玻璃水箱。
+  3. **面向透镜的「F」字发光卡与厚透镜前后主焦点**：去除发光体箭头，2.5D 下「F」字卡片朝向凸透镜发光并支持 `XY` 自由拖拽；厚透镜精确呈现前弧面主焦点 $F_1$（$\text{FFL}$）与后弧面主焦点 $F_2$（$\text{BFL}$）。
+  4. **5 台不透明剖切仪器与解剖级眼球**：开普勒/伽利略/牛顿望远镜、复式显微镜与单反相机配备暗色不透明工程半剖壳体、雕塑感单反相机剖面机身（无畸变高透五棱镜）以及巩膜/视网膜/虹膜/角膜解剖级眼球模型。
+  5. **高对比度暗室专题视觉**：移除浅色投影皮肤并专注高对比度暗室光学光束表现。
+  1. **Unified Single-Click `2D / 2.5D` View Mode**: Starts in `2.5D` studio mode with a single-pill toggle (clicking anywhere transitions smoothly across `FOV 12° \~ 36°` in `\~370 ms`) with exact 1:1 optical parity, interactive ruler/protractor, de-clustered angle annotations, virtual rays, and `3×` handles.
+  2. **All 16 Optical Components & Volumetric Beams**: Features `RoomEnvironment` PBR glass without collar self-reflection or internal beam occlusion, cylindrical Gaussian beam halos, white-ray merging, continuous 7-color dispersion ribbons, and an animated organic-ripple water tank with GLSL caustics.
+  3. **Lens-Facing `'F'` Card & Thick-Lens Dual Foci**: Removed arrows, oriented the 2.5D `'F'` card toward optics with free `XY` dragging, and added exact Gullstrand $F_1$ / $F_2$ focal points for thick lenses.
+  4. **5 Opaque Cutaway Instruments & Layered Eyeball**: Built dark anodized cutaway housings with metallic cut edges across all 5 optical instruments (including sculpted SLR camera cutaway & clear dielectric pentaprism) plus multi-layered anatomical eyeball.
+  5. **Dark Lab Visual Focus**: Streamlined to Dark Lab contrast by removing the light-theme toggle for crisp volumetric beam clarity.
+
+---
+
 ## [v1.2612061357] - 2026-12-06 13:57
 
 ### 移动端/折叠屏/平板全尺寸响应式界面、多指触控手势与可选离线 PWA / Mobile, Foldable & Tablet Responsive UI, Multi-Touch Gestures & Optional Offline PWA
