@@ -56,8 +56,14 @@ Double-click [`optics-lab.html`](./optics-lab.html) to launch offline in any mod
 
 ```
 OpticsLab/
-├── optics-lab.html    # 唯一交付主文件（完整前端 UI、双语词典、预设与物理渲染引擎）/ Standalone single-file deliverable
-├── README.md          # 项目说明文档 / Project overview and quick start
-├── FEATURES.md        # 软件全量功能矩阵与待办需求池 / Unified features matrix & backlog pool
-└── ChangeRelease.md   # 里程碑迭代与修复历史记录 / Release changelog
+├── index.html              # GitHub Pages 入口（与 optics-lab.html 同构）/ GitHub Pages entry (identical to optics-lab.html)
+├── optics-lab.html         # 唯一交付主文件（完整前端 UI、双语词典、预设与物理渲染引擎）/ Standalone single-file deliverable
+├── manifest.webmanifest    # 可选 PWA 清单（仅 HTTPS/GitHub Pages 激活）/ Optional PWA manifest (HTTPS only)
+├── sw.js                   # Network-First 离线缓存 Service Worker（仅 HTTPS 激活）/ Offline PWA service worker (HTTPS only)
+├── icon-192.png            # PWA 应用图标 (192x192) / PWA icon (192x192)
+├── icon-512.png            # PWA 应用图标 (512x512) / PWA icon (512x512)
+├── apple-touch-icon.png    # iOS/iPadOS 主屏幕图标 (180x180) / iOS/iPadOS home screen icon
+├── README.md               # 项目说明文档 / Project overview and quick start
+├── FEATURES.md             # 软件全量功能矩阵与待办需求池 / Unified features matrix & backlog pool
+└── ChangeRelease.md        # 里程碑迭代与修复历史记录 / Release changelog
 ```

@@ -2,7 +2,23 @@
 <html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0f17" id="meta-theme-color" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="OpticsLab" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2338bdf8'/%3E%3Cstop offset='1' stop-color='%23818cf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='system-ui,sans-serif' font-size='38' font-weight='800' fill='%23fff'%3E%CE%BB%3C/text%3E%3C/svg%3E" />
+<script>
+  if (location.protocol === 'https:' || location.protocol === 'http:') {
+    for (const [rel, href] of [['apple-touch-icon', './apple-touch-icon.png'], ['manifest', './manifest.webmanifest']]) {
+      const l = document.createElement('link');
+      l.rel = rel;
+      l.href = href;
+      document.head.appendChild(l);
+    }
+  }
+</script>
 <title>OpticsLab · 几何光学互动教学实验室</title>
 <style>
   :root {
@@ -76,8 +92,13 @@
 
   .app {
     display: grid;
-    grid-template-rows: 48px 1fr;
-    width: 100vw; height: 100vh;
+    grid-template-rows: calc(48px + env(safe-area-inset-top)) 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
   }
 
   /* Header */
@@ -86,10 +107,11 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 0 12px;
+    min-width: 0;
+    padding: env(safe-area-inset-top) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));
     background: var(--bg-panel);
     border-bottom: 1px solid var(--border);
-    z-index: 20;
+    z-index: 30;
     backdrop-filter: blur(12px);
   }
 
@@ -120,6 +142,24 @@
     scrollbar-width: none;
   }
   .toolbar-group::-webkit-scrollbar { display: none; }
+  .topbar-secondary {
+    display: contents;
+  }
+  .mobile-more-btn {
+    display: none;
+  }
+  #btn-pwa-install {
+    display: none;
+  }
+  #btn-pwa-install.pwa-available {
+    display: inline-flex;
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .mobile-nav {
+    display: none;
+  }
 
   .divider {
     width: 1px; height: 20px;
@@ -185,6 +225,8 @@
   .workspace {
     position: relative;
     display: flex;
+    min-width: 0;
+    min-height: 0;
     width: 100%;
     height: 100%;
     overflow: hidden;
@@ -298,6 +340,7 @@
   .stage {
     position: relative;
     flex: 1;
+    min-width: 0;
     height: 100%;
     background: var(--canvas-bg);
     overflow: hidden;
@@ -307,6 +350,12 @@
     width: 100%;
     height: 100%;
     cursor: crosshair;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:focus-visible, select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   /* Floating Controls on Stage */
@@ -358,6 +407,33 @@
     backdrop-filter: blur(12px);
     z-index: 12;
     overflow: hidden;
+    transition: left 0.2s ease;
+  }
+  .inquiry-card.inquiry-docked {
+    position: static;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    flex-shrink: 0;
+  }
+  .inquiry-card.inquiry-docked .inquiry-body {
+    max-height: 220px;
+  }
+  .sidebar-left.has-docked-inquiry > .panel-section:last-of-type {
+    flex: 1;
+    min-height: 110px;
+    display: flex;
+    flex-direction: column;
+  }
+  .sidebar-left.has-docked-inquiry .elem-list {
+    flex: 1;
+    max-height: none;
   }
   .inquiry-header {
     display: flex;
@@ -584,9 +660,438 @@
     line-height: 1.45;
   }
 
-  @media (max-width: 960px) {
-    .sidebar-left { position: absolute; left: 0; top: 0; bottom: 0; }
-    .sidebar-right { position: absolute; right: 0; top: 0; bottom: 0; }
+  @media (pointer: coarse) {
+    button, select {
+      min-height: 34px;
+      padding: 6px 10px;
+    }
+    input[type="range"] {
+      height: 28px;
+    }
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+    }
+    .zoom-pill button {
+      min-width: 32px;
+      min-height: 32px;
+    }
+  }
+
+  /* Compact Topbar with Overflow Menu (<= 1150px & Phone Landscape) */
+  @media (max-width: 1150px), (max-height: 500px) and (max-width: 960px) {
+    .topbar {
+      gap: 6px;
+      padding: env(safe-area-inset-top) calc(8px + env(safe-area-inset-right)) 0 calc(8px + env(safe-area-inset-left));
+    }
+    #ui-preset-label {
+      display: none;
+    }
+    .topbar > .toolbar-group:first-of-type {
+      flex: 1;
+      min-width: 0;
+      overflow: visible;
+    }
+    #presetSelect {
+      flex: 1;
+      min-width: 0;
+      width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mobile-more-btn {
+      display: inline-flex;
+      min-width: 36px;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 5px 8px;
+      flex-shrink: 0;
+    }
+    .topbar-secondary {
+      display: none;
+      position: fixed;
+      top: calc(52px + env(safe-area-inset-top));
+      right: calc(8px + env(safe-area-inset-right));
+      left: calc(8px + env(safe-area-inset-left));
+      max-width: 380px;
+      margin-left: auto;
+      padding: 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      z-index: 45;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    body.mobile-more-open .topbar-secondary {
+      display: grid;
+    }
+    .topbar-secondary .divider,
+    .topbar-secondary .topbar-spacer {
+      display: none;
+    }
+    .topbar-secondary button {
+      width: 100%;
+      justify-content: center;
+    }
+    .topbar-secondary #btn-pwa-install.pwa-available {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 600px), (max-height: 500px) and (max-width: 960px) {
+    #ui-app-title {
+      display: none;
+    }
+  }
+
+  /* Small Tablets (841px ~ 1100px, portrait & landscape, tall screens > 500px) */
+  @media (max-width: 1100px) and (min-width: 841px) and (min-height: 501px) {
+    .sidebar-left {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      z-index: 18;
+      box-shadow: var(--shadow);
+    }
+    .sidebar-right {
+      position: absolute;
+      right: 0; top: 0; bottom: 0;
+      z-index: 18;
+      box-shadow: var(--shadow);
+    }
+    .stage-btn-left,
+    .stage-btn-right {
+      z-index: 20;
+      transition: left 0.2s ease, right 0.2s ease;
+    }
+    body.tablet-left-open .stage-btn-left {
+      left: 234px;
+    }
+    body.tablet-right-open .stage-btn-right {
+      right: 334px;
+    }
+    body.tablet-left-open .inquiry-card:not(.inquiry-docked) {
+      left: 236px;
+      max-width: calc(100% - 396px);
+    }
+  }
+
+  /* Mobile Portrait & Unfolded Foldable (<= 840px, height > 500px) */
+  @media (max-width: 840px) and (min-height: 501px) {
+    .app {
+      grid-template-rows: calc(48px + env(safe-area-inset-top)) 1fr calc(54px + env(safe-area-inset-bottom));
+    }
+    .stage-btn-left,
+    .stage-btn-right {
+      display: none;
+    }
+    .zoom-pill {
+      top: 10px;
+      right: 10px;
+      bottom: auto;
+    }
+    .mobile-nav {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 4px calc(6px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left));
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      z-index: 30;
+    }
+    .mobile-nav .mobile-nav-btn {
+      min-width: 0;
+      width: 100%;
+      flex-direction: column;
+      gap: 2px;
+      padding: 4px 2px;
+      border-radius: 8px;
+      justify-content: center;
+      border-color: transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      min-height: 44px;
+      overflow: hidden;
+    }
+    .mobile-nav .mobile-nav-btn span:last-child {
+      display: block;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: clamp(10px, 2.7vw, 11.5px);
+    }
+    .mobile-nav .mobile-nav-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .mobile-nav-ico {
+      font-size: 14px;
+      line-height: 1;
+    }
+    .sidebar-left,
+    .sidebar-right,
+    .inquiry-card {
+      display: none;
+    }
+    body.mobile-tab-palette .sidebar-left {
+      display: flex;
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: auto;
+      bottom: calc(54px + env(safe-area-inset-bottom));
+      width: 100%;
+      height: min(46dvh, 380px);
+      margin-left: 0 !important;
+      border-right: none;
+      border-top: 1px solid var(--border-strong);
+      border-radius: 14px 14px 0 0;
+      z-index: 25;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45);
+    }
+    body.mobile-tab-palette .palette-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    body.mobile-tab-inspector .sidebar-right,
+    body.mobile-tab-monitor .sidebar-right {
+      display: flex;
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: auto;
+      bottom: calc(54px + env(safe-area-inset-bottom));
+      width: 100%;
+      height: min(46dvh, 380px);
+      margin-right: 0 !important;
+      border-left: none;
+      border-top: 1px solid var(--border-strong);
+      border-radius: 14px 14px 0 0;
+      z-index: 25;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45);
+    }
+    body.mobile-tab-inspector #telemetryPanel,
+    body.mobile-tab-inspector #screenPanel {
+      display: none;
+    }
+    body.mobile-tab-monitor #inspectorPanel {
+      display: none;
+    }
+    body.mobile-tab-monitor canvas#screenMonitor {
+      max-width: 220px;
+      margin-inline: auto;
+    }
+    body.mobile-tab-inquiry .inquiry-card {
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: auto;
+      bottom: calc(54px + env(safe-area-inset-bottom));
+      width: 100%;
+      max-width: 100%;
+      max-height: min(46dvh, 380px);
+      border-radius: 14px 14px 0 0;
+      border-top: 1px solid var(--border-strong);
+      z-index: 25;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45);
+    }
+    body.mobile-tab-inquiry .inquiry-card .inquiry-body {
+      display: block !important;
+      max-height: none;
+      flex: 1;
+      overflow-y: auto;
+    }
+  }
+
+  /* Unfolded Foldable / Near-Square Layout (560px ~ 840px, height > 500px) */
+  @media (max-width: 840px) and (min-width: 560px) and (min-height: 501px) {
+    body.mobile-tab-palette .palette-grid {
+      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    }
+    body.mobile-tab-palette .elem-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 6px;
+      max-height: none;
+    }
+    body.mobile-tab-monitor .sidebar-right,
+    body.mobile-tab-inspector .sidebar-right,
+    body.mobile-tab-palette .sidebar-left,
+    body.mobile-tab-inquiry .inquiry-card {
+      height: min(43dvh, 340px);
+      max-height: min(43dvh, 340px);
+    }
+    body.mobile-tab-monitor.has-screen-panel .sidebar-right {
+      display: grid;
+      grid-template-columns: minmax(210px, 260px) 1fr;
+      align-items: start;
+    }
+    body.mobile-tab-monitor.has-screen-panel #screenPanel {
+      border-bottom: none;
+      border-right: 1px solid var(--border);
+      height: 100%;
+      overflow-y: auto;
+    }
+    body.mobile-tab-monitor.has-screen-panel #telemetryPanel {
+      border-bottom: none;
+      height: 100%;
+      overflow-y: auto;
+    }
+    body.mobile-tab-monitor canvas#screenMonitor {
+      max-width: 190px;
+    }
+    body.mobile-tab-inspector #inspectorContent:not(.hint-bar) {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 16px;
+      align-items: start;
+    }
+    body.mobile-tab-inspector #inspectorContent .insp-full,
+    body.mobile-tab-inspector #inspectorContent .btn-row,
+    body.mobile-tab-inspector #inspectorContent .hint-bar {
+      grid-column: 1 / -1;
+    }
+    body.mobile-tab-inspector #inspectorContent .prop-row,
+    body.mobile-tab-inspector #inspectorContent .prop-row-inline {
+      margin-bottom: 4px;
+    }
+  }
+
+  /* Phone Landscape Layout (height <= 500px, width <= 960px) */
+  @media (max-height: 500px) and (max-width: 960px) {
+    .app {
+      grid-template-rows: calc(42px + env(safe-area-inset-top)) 1fr;
+      grid-template-columns: minmax(0, 1fr) calc(54px + env(safe-area-inset-right));
+    }
+    .topbar {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+    .topbar-secondary {
+      top: calc(46px + env(safe-area-inset-top));
+    }
+    .workspace {
+      grid-column: 1;
+      grid-row: 2;
+    }
+    .stage-btn-left,
+    .stage-btn-right {
+      display: none;
+    }
+    .zoom-pill {
+      left: 10px;
+      bottom: 10px;
+      right: auto;
+      top: auto;
+    }
+    .mobile-nav {
+      display: grid;
+      grid-column: 2;
+      grid-row: 2;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      box-sizing: border-box;
+      padding: 4px calc(4px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) 4px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      z-index: 30;
+    }
+    .mobile-nav .mobile-nav-btn {
+      min-width: 0;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 8px;
+      border-color: transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      overflow: hidden;
+    }
+    .mobile-nav .mobile-nav-btn span:last-child {
+      display: block;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 9.5px;
+    }
+    .mobile-nav .mobile-nav-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .mobile-nav-ico {
+      font-size: 13px;
+      line-height: 1;
+    }
+    .sidebar-left,
+    .sidebar-right,
+    .inquiry-card {
+      display: none;
+    }
+    body.mobile-tab-palette .sidebar-left,
+    body.mobile-tab-inspector .sidebar-right,
+    body.mobile-tab-monitor .sidebar-right,
+    body.mobile-tab-inquiry .inquiry-card {
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: calc(42px + env(safe-area-inset-top));
+      bottom: 0;
+      right: calc(54px + env(safe-area-inset-right));
+      left: auto;
+      width: min(46vw, 330px);
+      max-width: calc(100vw - 60px);
+      height: auto;
+      max-height: none;
+      margin: 0 !important;
+      border: none;
+      border-left: 1px solid var(--border-strong);
+      border-radius: 14px 0 0 14px;
+      z-index: 25;
+      box-shadow: -10px 0 28px rgba(0, 0, 0, 0.45);
+    }
+    body.mobile-tab-palette .palette-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    body.mobile-tab-inspector #telemetryPanel,
+    body.mobile-tab-inspector #screenPanel {
+      display: none;
+    }
+    body.mobile-tab-monitor #inspectorPanel {
+      display: none;
+    }
+    body.mobile-tab-monitor canvas#screenMonitor {
+      max-width: 175px;
+      margin-inline: auto;
+    }
+    body.mobile-tab-inquiry .inquiry-card .inquiry-body {
+      display: block !important;
+      max-height: none;
+      flex: 1;
+      overflow-y: auto;
+    }
   }
 </style>
 </head>
@@ -599,27 +1104,30 @@
       <span id="ui-app-title">OpticsLab 光学实验室</span>
     </div>
 
-    <div class="toolbar-group">
+    <div class="toolbar-group" style="flex:1;min-width:0;">
       <span id="ui-preset-label" class="toolbar-label">预设情景</span>
       <select id="presetSelect" title="Presets"></select>
-      <div class="divider"></div>
-      <button id="btn-axis-snap" class="active"><span id="ui-axis-snap">光轴吸附</span></button>
-      <button id="btn-grid-snap"><span id="ui-grid-snap">网格对齐</span></button>
-      <button id="btn-angles" class="active"><span id="ui-angles">法线角度</span></button>
-      <button id="btn-virtual" class="active"><span id="ui-virtual">反向延长线</span></button>
-      <button id="btn-principal" class="active"><span id="ui-principal">特殊光线</span></button>
-      <div class="divider"></div>
-      <button id="btn-ruler"><span id="ui-ruler">直尺</span></button>
-      <button id="btn-protractor"><span id="ui-protractor">量角器</span></button>
-      <div class="divider"></div>
-      <button id="btn-undo" disabled>↶</button>
-      <button id="btn-redo" disabled>↷</button>
-      <button id="btn-clear" class="danger"><span id="ui-clear">清空</span></button>
-    </div>
+      <button type="button" id="btn-undo" aria-label="Undo" disabled>↶</button>
+      <button type="button" id="btn-redo" aria-label="Redo" disabled>↷</button>
+      <button type="button" id="btn-mobile-more" class="mobile-more-btn" aria-expanded="false" aria-controls="topbarSecondary" aria-label="More options">⋯</button>
 
-    <div class="toolbar-group">
-      <button id="btn-lang" style="font-weight:700;">EN / 中</button>
-      <button id="btn-theme"><span id="ui-theme">亮色模式</span></button>
+      <div class="topbar-secondary" id="topbarSecondary">
+        <div class="divider"></div>
+        <button type="button" id="btn-axis-snap" class="active"><span id="ui-axis-snap">光轴吸附</span></button>
+        <button type="button" id="btn-grid-snap"><span id="ui-grid-snap">网格对齐</span></button>
+        <button type="button" id="btn-angles" class="active"><span id="ui-angles">法线角度</span></button>
+        <button type="button" id="btn-virtual" class="active"><span id="ui-virtual">反向延长线</span></button>
+        <button type="button" id="btn-principal" class="active"><span id="ui-principal">特殊光线</span></button>
+        <div class="divider"></div>
+        <button type="button" id="btn-ruler"><span id="ui-ruler">直尺</span></button>
+        <button type="button" id="btn-protractor"><span id="ui-protractor">量角器</span></button>
+        <div class="divider"></div>
+        <button type="button" id="btn-clear" class="danger"><span id="ui-clear">清空</span></button>
+        <span class="topbar-spacer" style="flex:1;"></span>
+        <button type="button" id="btn-lang" style="font-weight:700;">EN / 中</button>
+        <button type="button" id="btn-theme"><span id="ui-theme">亮色模式</span></button>
+        <button type="button" id="btn-pwa-install"><span id="ui-pwa-install">安装离线应用</span></button>
+      </div>
     </div>
   </header>
 
@@ -695,6 +1203,26 @@
       </div>
     </aside>
   </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION (<= 767px) -->
+  <nav class="mobile-nav" id="mobileNav" aria-label="Mobile workspace tabs">
+    <button type="button" class="mobile-nav-btn" data-tab="palette" aria-expanded="false">
+      <span class="mobile-nav-ico" aria-hidden="true">◈</span>
+      <span id="ui-tab-palette">器件</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-tab="inspector" aria-expanded="false">
+      <span class="mobile-nav-ico" aria-hidden="true">⚙</span>
+      <span id="ui-tab-inspector">参数</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-tab="monitor" aria-expanded="false">
+      <span class="mobile-nav-ico" aria-hidden="true">▯</span>
+      <span id="ui-tab-monitor">光屏·计算</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-tab="inquiry" aria-expanded="false">
+      <span class="mobile-nav-ico" aria-hidden="true">?</span>
+      <span id="ui-tab-inquiry">指引</span>
+    </button>
+  </nav>
 </div>
 
 <!-- Pop-out Square Screen Monitor Modal -->
@@ -858,6 +1386,12 @@
       btnLockInst: '恢复仪器锁定',
       retinaPerceivedUp: '人眼主观视野 · 正立',
       retinaPerceivedInv: '人眼主观视野 · 倒立',
+      moreMenu: '更多选项',
+      pwaInstall: '安装离线应用',
+      tabPalette: '器件',
+      tabInspector: '参数',
+      tabMonitor: '光屏·计算',
+      tabInquiry: '指引',
       inquiryEmpty: '自由探索模式：从左侧拖拽或点击添加任意光源与光学器件，自由调节参数与光路。快捷键：Delete 删除，Ctrl+D 复制，Ctrl+Z 撤销，方向键微调 0.5cm。'
     },
     en: {
@@ -997,6 +1531,12 @@
       btnLockInst: 'Re-lock Instrument',
       retinaPerceivedUp: 'Eye View · Upright',
       retinaPerceivedInv: 'Eye View · Inverted',
+      moreMenu: 'More options',
+      pwaInstall: 'Install Offline App',
+      tabPalette: 'Parts',
+      tabInspector: 'Props',
+      tabMonitor: 'Screen',
+      tabInquiry: 'Guide',
       inquiryEmpty: 'Free Sandbox: Add sources and optical components from the left panel. Shortcuts: Delete to remove, Ctrl+D duplicate, Ctrl+Z undo, Arrow keys nudge 0.5cm.'
     }
   };
@@ -1033,6 +1573,7 @@
     screenPopOpen: false,
     instrumentLocked: true,
     eyeBeamOnly: false,
+    mobileTab: 'none',
     selectedId: null,
     activePresetId: 'convex_imaging',
     cam: { x: 0, y: 0, scale: 14 }, // pixels per cm
@@ -4084,6 +4625,128 @@
     el.angle = newAng;
   }
 
+  function getElementsWorldBounds() {
+    if (!state.elements.length) return null;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    const expand = (x, y) => {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    };
+    const expandBox = (el, u0, u1, v0, v1) => {
+      for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) {
+        const p = toWorld(el, u, v);
+        expand(p.x, p.y);
+      }
+    };
+    for (const el of state.elements) {
+      if (el.type === 'prism' || el.type === 'right_prism') {
+        for (const pt of getPrismVerticesLocal(el)) {
+          const p = toWorld(el, pt.u, pt.v);
+          expand(p.x, p.y);
+        }
+        expandBox(el, -0.5, 0.5, -0.5, 0.5);
+      } else if (el.type === 'slab') {
+        const hw = (el.width || 8) / 2 + 0.6;
+        const hh = (el.aperture || 16) / 2 + 0.6;
+        expandBox(el, -hw, hw, -hh, hh);
+      } else if (el.type === 'thick_lens') {
+        const g = getThickLensGeometry(el);
+        const uMin = Math.min(g.surfU1(0), g.surfU1(g.hEff)) - 0.8;
+        const uMax = Math.max(g.surfU2(0), g.surfU2(g.hEff)) + 0.8;
+        expandBox(el, uMin, uMax, -g.hEff - 0.6, g.hEff + 0.6);
+      } else if (el.type === 'luminous_object') {
+        expandBox(el, -1.6, 1.6, -1.0, (el.height || 4) + 1.4);
+      } else if (el.type === 'laser' || el.type === 'point_source') {
+        expandBox(el, -2.0, 2.0, -1.6, 1.6);
+      } else if (el.type === 'beam') {
+        const hh = (el.width || 4) / 2 + 1.0;
+        expandBox(el, -2.0, 2.0, -hh, hh);
+      } else if (el.type === 'spherical_mirror') {
+        const hh = (el.aperture || 14) / 2 + 0.8;
+        expandBox(el, -2.2, 2.2, -hh, hh);
+      } else {
+        const hh = (el.aperture || el.width || 14) / 2 + 0.8;
+        expandBox(el, -1.5, 1.5, -hh, hh);
+      }
+      if (el.isEyeLens) {
+        expandBox(el, -0.8, 3.6, -2.3, 2.3);
+      }
+    }
+    return isFinite(minX) ? { minX, maxX, minY, maxY } : null;
+  }
+
+  function fitCameraToElements({ force = false } = {}) {
+    const b = getElementsWorldBounds();
+    if (!b) {
+      if (force) state.cam = { x: 0, y: 0, scale: 14 };
+      return;
+    }
+    const stage = document.getElementById('stageContainer');
+    const rect = stage ? stage.getBoundingClientRect() : null;
+    const W = (rect && rect.width > 40) ? rect.width : window.innerWidth;
+    const H = (rect && rect.height > 40) ? rect.height : Math.max(240, window.innerHeight - 48);
+
+    const band = getLayoutBand();
+    let sheetH = 0;
+    let padL = 22, padR = 22;
+    const padTop = 26, padBot = 24;
+
+    if (band === 'mobile' && state.mobileTab !== 'none') {
+      const sheetSel = state.mobileTab === 'palette'
+        ? '#sidebarLeft'
+        : (state.mobileTab === 'inquiry' ? '#inquiryCard' : '#sidebarRight');
+      const sheetEl = document.querySelector(sheetSel);
+      const sr = sheetEl ? sheetEl.getBoundingClientRect() : null;
+      sheetH = (sr && sr.height > 40)
+        ? sr.height
+        : Math.min(H * 0.46, window.innerWidth >= 560 ? 340 : 380);
+    } else if (band === 'phone-landscape') {
+      if (state.mobileTab !== 'none') {
+        const sheetSel = state.mobileTab === 'palette'
+          ? '#sidebarLeft'
+          : (state.mobileTab === 'inquiry' ? '#inquiryCard' : '#sidebarRight');
+        const sheetEl = document.querySelector(sheetSel);
+        const sr = sheetEl ? sheetEl.getBoundingClientRect() : null;
+        const drawerW = (sr && sr.width > 40) ? sr.width : Math.min(W * 0.46, 330);
+        padR = 16 + drawerW;
+      }
+    } else if (band === 'tablet-portrait' || band === 'tablet-landscape') {
+      const leftEl = document.getElementById('sidebarLeft');
+      const rightEl = document.getElementById('sidebarRight');
+      if (leftEl && !leftEl.classList.contains('collapsed')) padL = 240;
+      if (rightEl && !rightEl.classList.contains('collapsed')) padR = 340;
+    }
+
+    const visH = Math.max(120, H - sheetH);
+    const visW = Math.max(140, W - padL - padR);
+    const visHInner = Math.max(90, visH - padTop - padBot);
+
+    const sx1 = W / 2 + (b.minX - state.cam.x) * state.cam.scale;
+    const sx2 = W / 2 + (b.maxX - state.cam.x) * state.cam.scale;
+    const syTop = H / 2 - (b.maxY - state.cam.y) * state.cam.scale;
+    const syBot = H / 2 - (b.minY - state.cam.y) * state.cam.scale;
+
+    const clipped = (sx1 < padL - 6 || sx2 > W - padR + 6 || syTop < padTop - 6 || syBot > visH - padBot + 6);
+    const tooSmall = ((sx2 - sx1) < visW * 0.36 && (syBot - syTop) < visHInner * 0.36);
+
+    if (force || clipped || tooSmall) {
+      const spanX = Math.max(8, b.maxX - b.minX);
+      const spanY = Math.max(4, b.maxY - b.minY);
+      const newScale = clamp(Math.min((visW * 0.88) / spanX, (visHInner * 0.84) / spanY), 4, 28);
+      const midX = (b.minX + b.maxX) / 2;
+      const midY = (b.minY + b.maxY) / 2;
+      const targetSx = padL + visW / 2;
+      const targetSy = padTop + visHInner / 2;
+      state.cam = {
+        x: midX - (targetSx - W / 2) / newScale,
+        y: midY - (H / 2 - targetSy) / newScale,
+        scale: newScale
+      };
+    }
+  }
+
   function loadPreset(presetId) {
     const p = PRESETS.find(x => x.id === presetId) || PRESETS[0];
     state.activePresetId = p.id;
@@ -4092,6 +4755,7 @@
     state.elements = p.build().map(raw => ({ id: state.nextId++, ...raw }));
     state.selectedId = (p.id === 'water_refraction' ? state.elements[1]?.id : state.elements[0]?.id) || null;
     state.cam = p.cam ? { ...p.cam } : { x: 0, y: 0, scale: 14 };
+    fitCameraToElements({ force: false });
     pushHistory();
     refreshAll();
   }
@@ -4112,10 +4776,14 @@
         btn.draggable = true;
         btn.innerHTML = `<div class="palette-icon" style="font-size:16px;font-weight:700;">${icons[tp] || '•'}</div><span>${t('types')[tp]}</span>`;
         btn.addEventListener('click', () => {
-          const el = createDefaultElement(tp, (Math.random() - 0.5) * 6, state.axisSnap ? 0 : (Math.random() - 0.5) * 4);
+          const isNarrow = isCompactNavBand();
+          const spawnX = isNarrow ? Number(state.cam.x.toFixed(1)) : (Math.random() - 0.5) * 6;
+          const spawnY = state.axisSnap ? 0 : (isNarrow ? Number(state.cam.y.toFixed(1)) : (Math.random() - 0.5) * 4);
+          const el = createDefaultElement(tp, spawnX, spawnY);
           state.elements.push(el);
           state.selectedId = el.id;
           pushHistory();
+          if (isNarrow) setMobileTab('none');
           refreshAll();
         });
         btn.addEventListener('dragstart', (ev) => {
@@ -4201,6 +4869,7 @@
   function updateInspectorUI() {
     const box = document.getElementById('inspectorContent');
     const el = state.elements.find(e => e.id === state.selectedId);
+    box.classList.toggle('hint-bar', !el);
     if (!el) {
       box.innerHTML = `<div class="hint-bar">${t('noSelection')}</div>`;
       return;
@@ -4212,6 +4881,7 @@
     const roleLabel = rule ? ` · ${state.lang === 'zh' ? rule.roleZh : rule.roleEn}` : '';
 
     const title = document.createElement('div');
+    title.className = 'insp-full';
     title.style.fontWeight = '700';
     title.style.marginBottom = activeP.category === 'instrument' ? '6px' : '10px';
     title.style.color = 'var(--accent)';
@@ -4220,6 +4890,7 @@
 
     if (activeP.category === 'instrument') {
       const lockRow = document.createElement('div');
+      lockRow.className = 'insp-full';
       lockRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px;padding:5px 7px;border-radius:6px;background:var(--bg-card);border:1px solid var(--border);font-size:11px;';
       const badge = document.createElement('span');
       badge.style.color = state.instrumentLocked ? 'var(--accent)' : 'var(--warning)';
@@ -4976,7 +5647,13 @@
           const x3 = spineX + armDir * wPx;
 
           sctx.save();
-          if (blurPx > 0) sctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+          if (blurPx > 0) {
+            if ('filter' in sctx) sctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+            else {
+              sctx.shadowColor = col;
+              sctx.shadowBlur = blurPx * 1.8;
+            }
+          }
           sctx.fillStyle = col;
           sctx.beginPath();
           sctx.moveTo(x0, y0);
@@ -5048,6 +5725,18 @@
     const box = document.getElementById('screenContent');
     const sel = state.elements.find(e => e.id === state.selectedId);
     const screen = (sel && sel.type === 'screen') ? sel : state.elements.find(e => e.type === 'screen');
+    const hasScreen = !!screen;
+    document.body.classList.toggle('has-screen-panel', hasScreen);
+    const sr = document.getElementById('sidebarRight');
+    const tp = document.getElementById('telemetryPanel');
+    const sp = document.getElementById('screenPanel');
+    if (sr && tp && sp) {
+      if (isCompactNavBand() && hasScreen) {
+        if (sp.nextElementSibling !== tp) sr.insertBefore(sp, tp);
+      } else {
+        if (tp.nextElementSibling !== sp) sr.insertBefore(tp, sp);
+      }
+    }
     if (!screen) {
       box.innerHTML = `<div class="hint-bar">${t('noScreen')}</div>`;
       return;
@@ -5248,6 +5937,12 @@
     document.getElementById('ui-screen-title').textContent = t('screenTitle');
     document.getElementById('ui-pop-title').textContent = t('screenTitle');
     document.getElementById('btn-lang').textContent = state.lang === 'zh' ? '中 / EN' : 'EN / 中';
+    document.getElementById('ui-pwa-install').textContent = t('pwaInstall');
+    document.getElementById('ui-tab-palette').textContent = t('tabPalette');
+    document.getElementById('ui-tab-inspector').textContent = t('tabInspector');
+    document.getElementById('ui-tab-monitor').textContent = t('tabMonitor');
+    document.getElementById('ui-tab-inquiry').textContent = t('tabInquiry');
+    document.getElementById('btn-mobile-more').setAttribute('aria-label', t('moreMenu') || 'More');
 
     const sel = document.getElementById('presetSelect');
     sel.innerHTML = '';
@@ -5315,22 +6010,133 @@
     refreshAll();
   }
 
+  let lastLayoutBand = null;
+
+  function getLayoutBand() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (h <= 500 && w <= 960) return 'phone-landscape';
+    if (w <= 840) return 'mobile';
+    if (w <= 1100) return h > w ? 'tablet-portrait' : 'tablet-landscape';
+    return 'desktop';
+  }
+
+  function isCompactNavBand(band = getLayoutBand()) {
+    return band === 'mobile' || band === 'phone-landscape';
+  }
+
+  function syncInquiryPlacement(band = getLayoutBand()) {
+    const inq = document.getElementById('inquiryCard');
+    const left = document.getElementById('sidebarLeft');
+    const right = document.getElementById('sidebarRight');
+    const stage = document.getElementById('stageContainer');
+    if (!inq || !left || !stage) return;
+    const leftOpen = !left.classList.contains('collapsed');
+    const rightOpen = right ? !right.classList.contains('collapsed') : false;
+    const isTablet = band === 'tablet-portrait' || band === 'tablet-landscape';
+
+    if (band === 'tablet-portrait' && leftOpen) {
+      if (inq.parentElement !== left) left.appendChild(inq);
+      inq.classList.add('inquiry-docked');
+      left.classList.add('has-docked-inquiry');
+    } else {
+      if (inq.parentElement !== stage) {
+        const zp = stage.querySelector('.zoom-pill');
+        stage.insertBefore(inq, zp || null);
+      }
+      inq.classList.remove('inquiry-docked');
+      left.classList.remove('has-docked-inquiry');
+    }
+    document.body.classList.toggle('tablet-left-open', isTablet && leftOpen);
+    document.body.classList.toggle('tablet-right-open', isTablet && rightOpen);
+  }
+
+  function setMobileTab(tab, forceOpen = false) {
+    state.mobileTab = (!forceOpen && state.mobileTab === tab) ? 'none' : tab;
+    const tabs = ['palette', 'inspector', 'monitor', 'inquiry'];
+    for (const k of tabs) {
+      document.body.classList.toggle(`mobile-tab-${k}`, state.mobileTab === k);
+    }
+    const navBtns = document.querySelectorAll('#mobileNav .mobile-nav-btn');
+    for (const b of navBtns) {
+      const active = b.dataset.tab === state.mobileTab;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-expanded', active ? 'true' : 'false');
+    }
+    if (state.mobileTab === 'monitor') updateScreenMonitorUI();
+  }
+
+  function syncResponsiveLayout({ refitCamera = false } = {}) {
+    const band = getLayoutBand();
+    const left = document.getElementById('sidebarLeft');
+    const right = document.getElementById('sidebarRight');
+    const bandChanged = band !== lastLayoutBand;
+
+    if (bandChanged) {
+      const compact = isCompactNavBand(band);
+      const wasCompact = lastLayoutBand !== null && isCompactNavBand(lastLayoutBand);
+      if (compact) {
+        left.classList.remove('collapsed');
+        right.classList.remove('collapsed');
+        if (lastLayoutBand === null || !wasCompact) {
+          setMobileTab(band === 'phone-landscape' ? 'none' : 'monitor', true);
+        }
+      } else {
+        if (wasCompact) {
+          setMobileTab('none', true);
+          setMobileMoreOpen(false);
+        }
+        if (band === 'tablet-portrait') {
+          left.classList.add('collapsed');
+          right.classList.add('collapsed');
+        } else if (band === 'tablet-landscape') {
+          left.classList.remove('collapsed');
+          right.classList.add('collapsed');
+        } else {
+          left.classList.remove('collapsed');
+          right.classList.remove('collapsed');
+        }
+      }
+      lastLayoutBand = band;
+    }
+    syncInquiryPlacement(band);
+    if (isCompactNavBand(band) && state.mobileTab === 'monitor') {
+      updateScreenMonitorUI();
+    }
+    if (refitCamera && bandChanged) {
+      fitCameraToElements({ force: false });
+      refreshAll();
+    }
+  }
+
+  function setMobileMoreOpen(open) {
+    document.body.classList.toggle('mobile-more-open', !!open);
+    const btn = document.getElementById('btn-mobile-more');
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
   /* =========================================================================
    * 11. CANVAS POINTER & KEYBOARD INTERACTION
    * ========================================================================= */
-  let dragMode = null; // 'move' | 'rotate' | 'pan' | 'ruler_move' | 'ruler_rot' | 'prot_move'
+  let dragMode = null; // 'move' | 'rotate' | 'pan' | 'pinch' | 'ruler_move' | 'ruler_rot' | 'prot_move'
   let dragTarget = null;
   let dragOffset = { x: 0, y: 0 };
   let panStart = { sx: 0, sy: 0, cx: 0, cy: 0 };
+  const activePointers = new Map();
+  let pinchState = null;
 
-  function hitTestElement(wx, wy) {
+  function hitTestElement(wx, wy, isTouch = false) {
+    const rotHitPx = isTouch ? 30 : 18;
+    const rulerRotPx = isTouch ? 28 : 16;
+    const tol = isTouch ? (14 / state.cam.scale) : 0;
+
     // First check selected element's rotate handle
     if (state.selectedId) {
       const sel = state.elements.find(e => e.id === state.selectedId);
       if (sel && !getActiveInstRule(sel)?.lockPos) {
         const handleDist = getRotateHandleDistPx(sel) / state.cam.scale;
         const hp = toWorld(sel, handleDist, 0);
-        if (Math.hypot(wx - hp.x, wy - hp.y) < 18 / state.cam.scale) {
+        if (Math.hypot(wx - hp.x, wy - hp.y) < rotHitPx / state.cam.scale) {
           return { mode: 'rotate', el: sel };
         }
       }
@@ -5340,16 +6146,16 @@
       const r = state.ruler;
       const loc = toLocal(r, wx, wy);
       const handleWorld = toWorld(r, r.length, -14 / state.cam.scale);
-      if (Math.hypot(wx - handleWorld.x, wy - handleWorld.y) < 16 / state.cam.scale) {
+      if (Math.hypot(wx - handleWorld.x, wy - handleWorld.y) < rulerRotPx / state.cam.scale) {
         return { mode: 'ruler_rot', el: r };
       }
-      if (loc.u >= 0 && loc.u <= r.length && loc.v <= 0.2 && loc.v >= -28 / state.cam.scale) {
+      if (loc.u >= -tol && loc.u <= r.length + tol && loc.v <= 0.2 + tol && loc.v >= -28 / state.cam.scale - tol) {
         return { mode: 'ruler_move', el: r };
       }
     }
     if (state.showProtractor) {
       const pr = state.protractor;
-      if (Math.hypot(wx - pr.x, wy - pr.y) <= pr.radius) {
+      if (Math.hypot(wx - pr.x, wy - pr.y) <= pr.radius + tol) {
         return { mode: 'prot_move', el: pr };
       }
     }
@@ -5359,31 +6165,31 @@
       const loc = toLocal(el, wx, wy);
       let hit = false;
       if (el.type === 'laser' || el.type === 'point_source') {
-        hit = Math.hypot(loc.u, loc.v) < 1.8;
+        hit = Math.hypot(loc.u, loc.v) < 1.8 + tol;
       } else if (el.type === 'luminous_object') {
-        hit = Math.abs(loc.u) < 1.3 && loc.v >= -0.8 && loc.v <= (el.height || 4) + 1.0;
+        hit = Math.abs(loc.u) < 1.3 + tol && loc.v >= -0.8 - tol && loc.v <= (el.height || 4) + 1.0 + tol;
       } else if (el.type === 'prism' || el.type === 'right_prism') {
         hit = pointInPolygon(loc.u, loc.v, getPrismVerticesLocal(el));
       } else if (el.type === 'slab') {
         const hw = (el.width || 8) / 2, hh = (el.aperture || 16) / 2;
         if (el.isWater) {
-          const onTop = Math.abs(loc.v - hh) < 1.1 && Math.abs(loc.u) <= hw + 0.5;
-          const onSide = (Math.abs(Math.abs(loc.u) - hw) < 0.9 && Math.abs(loc.v) <= hh + 0.5)
-            || (Math.abs(loc.v + hh) < 0.9 && Math.abs(loc.u) <= hw + 0.5);
+          const onTop = Math.abs(loc.v - hh) < 1.1 + tol && Math.abs(loc.u) <= hw + 0.5 + tol;
+          const onSide = (Math.abs(Math.abs(loc.u) - hw) < 0.9 + tol && Math.abs(loc.v) <= hh + 0.5 + tol)
+            || (Math.abs(loc.v + hh) < 0.9 + tol && Math.abs(loc.u) <= hw + 0.5 + tol);
           hit = onTop || onSide;
         } else {
-          hit = Math.abs(loc.u) <= hw + 0.5 && Math.abs(loc.v) <= hh + 0.5;
+          hit = Math.abs(loc.u) <= hw + 0.5 + tol && Math.abs(loc.v) <= hh + 0.5 + tol;
         }
       } else if (el.type === 'thick_lens') {
         const g = getThickLensGeometry(el);
-        hit = Math.abs(loc.v) <= g.hEff + 0.5 && loc.u >= g.surfU1(0) - 0.8 && loc.u <= g.surfU2(0) + 0.8;
+        hit = Math.abs(loc.v) <= g.hEff + 0.5 + tol && loc.u >= g.surfU1(0) - 0.8 - tol && loc.u <= g.surfU2(0) + 0.8 + tol;
       } else if (el.type === 'spherical_mirror') {
         const ms = getMirrorSurfaceInfo(el);
-        const uExp = Math.abs(loc.v) <= ms.maxV + 0.6 ? ms.surfU(loc.v) : 0;
-        hit = Math.abs(loc.v) <= ms.maxV + 0.6 && Math.abs(loc.u - uExp) < 1.4;
+        const uExp = Math.abs(loc.v) <= ms.maxV + 0.6 + tol ? ms.surfU(loc.v) : 0;
+        hit = Math.abs(loc.v) <= ms.maxV + 0.6 + tol && Math.abs(loc.u - uExp) < 1.4 + tol;
       } else {
-        const hh = ((el.aperture || el.width || 12) / 2) + 0.6;
-        hit = Math.abs(loc.u) < 1.3 && Math.abs(loc.v) <= hh;
+        const hh = ((el.aperture || el.width || 12) / 2) + 0.6 + tol;
+        hit = Math.abs(loc.u) < 1.3 + tol && Math.abs(loc.v) <= hh;
       }
       if (hit) return { mode: 'move', el };
     }
@@ -5391,7 +6197,7 @@
     for (const eyeL of state.elements) {
       if (!eyeL.isEyeLens || !eyeL.eyeGroup) continue;
       const loc = toLocal(eyeL, wx, wy);
-      if (loc.u >= -0.7 && loc.u <= 3.1 && Math.abs(loc.v) <= 2.1) {
+      if (loc.u >= -0.7 - tol && loc.u <= 3.1 + tol && Math.abs(loc.v) <= 2.1 + tol) {
         return { mode: 'move', el: eyeL };
       }
     }
@@ -5399,7 +6205,26 @@
   }
 
   canvas.addEventListener('pointerdown', (ev) => {
+    setMobileMoreOpen(false);
+    activePointers.set(ev.pointerId, { clientX: ev.clientX, clientY: ev.clientY, pointerType: ev.pointerType });
+    try { canvas.setPointerCapture(ev.pointerId); } catch {}
+
     const rect = canvas.getBoundingClientRect();
+    if (activePointers.size === 2) {
+      if (dragMode === 'move' || dragMode === 'rotate') {
+        pushHistory();
+      }
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[1].clientX - pts[0].clientX, pts[1].clientY - pts[0].clientY);
+      const midSx = (pts[0].clientX + pts[1].clientX) / 2 - rect.left;
+      const midSy = (pts[0].clientY + pts[1].clientY) / 2 - rect.top;
+      dragMode = 'pinch';
+      dragTarget = null;
+      pinchState = { dist, midSx, midSy, camX: state.cam.x, camY: state.cam.y, scale: state.cam.scale };
+      return;
+    }
+    if (activePointers.size > 2) return;
+
     const sx = ev.clientX - rect.left;
     const sy = ev.clientY - rect.top;
     const w = screenToWorld(sx, sy);
@@ -5407,11 +6232,10 @@
     if (ev.button === 1 || ev.button === 2) {
       dragMode = 'pan';
       panStart = { sx: ev.clientX, sy: ev.clientY, cx: state.cam.x, cy: state.cam.y };
-      canvas.setPointerCapture(ev.pointerId);
       return;
     }
 
-    const hit = hitTestElement(w.x, w.y);
+    const hit = hitTestElement(w.x, w.y, ev.pointerType === 'touch');
     if (hit) {
       if (hit.mode === 'move') {
         state.selectedId = hit.el.id;
@@ -5427,20 +6251,38 @@
       }
       dragMode = hit.mode;
       dragTarget = hit.el;
-      canvas.setPointerCapture(ev.pointerId);
       refreshAll();
     } else {
       state.selectedId = null;
       dragMode = 'pan';
       panStart = { sx: ev.clientX, sy: ev.clientY, cx: state.cam.x, cy: state.cam.y };
-      canvas.setPointerCapture(ev.pointerId);
       refreshAll();
     }
   });
 
   canvas.addEventListener('pointermove', (ev) => {
-    if (!dragMode) return;
+    if (activePointers.has(ev.pointerId)) {
+      activePointers.set(ev.pointerId, { clientX: ev.clientX, clientY: ev.clientY, pointerType: ev.pointerType });
+    }
     const rect = canvas.getBoundingClientRect();
+
+    if (dragMode === 'pinch' && pinchState && activePointers.size >= 2) {
+      const pts = Array.from(activePointers.values());
+      const curDist = Math.hypot(pts[1].clientX - pts[0].clientX, pts[1].clientY - pts[0].clientY);
+      const curMidSx = (pts[0].clientX + pts[1].clientX) / 2 - rect.left;
+      const curMidSy = (pts[0].clientY + pts[1].clientY) / 2 - rect.top;
+      const newScale = clamp(pinchState.scale * (curDist / Math.max(10, pinchState.dist)), 4, 48);
+      const worldMidX = pinchState.camX + (pinchState.midSx - rect.width / 2) / pinchState.scale;
+      const worldMidY = pinchState.camY - (pinchState.midSy - rect.height / 2) / pinchState.scale;
+      state.cam.scale = newScale;
+      state.cam.x = worldMidX - (curMidSx - rect.width / 2) / newScale;
+      state.cam.y = worldMidY + (curMidSy - rect.height / 2) / newScale;
+      render();
+      document.getElementById('zoomLabel').textContent = Math.round((state.cam.scale / 14) * 100) + '%';
+      return;
+    }
+
+    if (!dragMode || dragMode === 'pinch') return;
     const sx = ev.clientX - rect.left;
     const sy = ev.clientY - rect.top;
     const w = screenToWorld(sx, sy);
@@ -5482,14 +6324,24 @@
     }
   });
 
-  canvas.addEventListener('pointerup', (ev) => {
+  const endPointer = (ev) => {
+    activePointers.delete(ev.pointerId);
     if (dragMode === 'move' || dragMode === 'rotate') {
       pushHistory();
     }
-    dragMode = null;
-    dragTarget = null;
+    if (dragMode === 'pinch') {
+      if (activePointers.size < 2) {
+        pinchState = null;
+        dragMode = null;
+      }
+    } else {
+      dragMode = null;
+      dragTarget = null;
+    }
     try { canvas.releasePointerCapture(ev.pointerId); } catch {}
-  });
+  };
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
 
   canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
@@ -5578,6 +6430,7 @@
       document.getElementById('presetSelect').value = 'free';
       updateInquiryCardUI();
       pushHistory();
+      setMobileMoreOpen(false);
       refreshAll();
     });
 
@@ -5596,15 +6449,74 @@
       state.theme = state.theme === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', state.theme);
       document.getElementById('ui-theme').textContent = state.theme === 'dark' ? t('themeLight') : t('themeDark');
+      const metaTheme = document.getElementById('meta-theme-color');
+      if (metaTheme) metaTheme.content = state.theme === 'dark' ? '#0b0f17' : '#f1f5f9';
       render();
     });
 
+    document.getElementById('btn-mobile-more').addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      setMobileMoreOpen(!document.body.classList.contains('mobile-more-open'));
+    });
+
+    document.addEventListener('click', (ev) => {
+      if (!document.body.classList.contains('mobile-more-open')) return;
+      const menu = document.getElementById('topbarSecondary');
+      const moreBtn = document.getElementById('btn-mobile-more');
+      if (!menu.contains(ev.target) && ev.target !== moreBtn) {
+        setMobileMoreOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && document.body.classList.contains('mobile-more-open')) {
+        setMobileMoreOpen(false);
+      }
+    });
+
+    document.querySelectorAll('#mobileNav .mobile-nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setMobileMoreOpen(false);
+        setMobileTab(btn.dataset.tab);
+      });
+    });
+
+    let deferredInstallPrompt = null;
+    const pwaBtn = document.getElementById('btn-pwa-install');
+    window.addEventListener('beforeinstallprompt', (ev) => {
+      ev.preventDefault();
+      deferredInstallPrompt = ev;
+      pwaBtn.classList.add('pwa-available');
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      pwaBtn.classList.remove('pwa-available');
+    });
+    pwaBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try { await deferredInstallPrompt.userChoice; } catch (_) {}
+      deferredInstallPrompt = null;
+      pwaBtn.classList.remove('pwa-available');
+      setMobileMoreOpen(false);
+    });
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => render()).observe(document.getElementById('stageContainer'));
+    }
+
     document.getElementById('toggleLeft').addEventListener('click', () => {
       document.getElementById('sidebarLeft').classList.toggle('collapsed');
+      syncInquiryPlacement();
       setTimeout(render, 220);
     });
     document.getElementById('toggleRight').addEventListener('click', () => {
       document.getElementById('sidebarRight').classList.toggle('collapsed');
+      syncInquiryPlacement();
       setTimeout(render, 220);
     });
 
@@ -5623,7 +6535,7 @@
       refreshAll();
     });
     document.getElementById('btn-zoom-reset').addEventListener('click', () => {
-      state.cam = { x: 0, y: 0, scale: 14 };
+      fitCameraToElements({ force: true });
       refreshAll();
     });
 
@@ -5640,10 +6552,14 @@
       if (ev.target.id === 'screenModal') closePop();
     });
 
-    window.addEventListener('resize', render);
+    window.addEventListener('resize', () => {
+      syncResponsiveLayout({ refitCamera: true });
+      render();
+    });
   }
 
   wireControls();
+  syncResponsiveLayout({ refitCamera: false });
   updateLanguageUI();
   loadPreset('convex_imaging');
   updateInquiryCardUI();

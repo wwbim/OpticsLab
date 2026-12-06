@@ -11,6 +11,21 @@ This document records all verified feature milestones and key fixes of OpticsLab
 
 ---
 
+## [v1.2612061357] - 2026-12-06 13:57
+
+### 移动端/折叠屏/平板全尺寸响应式界面、多指触控手势与可选离线 PWA / Mobile, Foldable & Tablet Responsive UI, Multi-Touch Gestures & Optional Offline PWA
+- **零安装门槛的跨端浏览器适配 + 渐进式网页应用（PWA）/ Zero-Install Mobile Browser UX & Optional PWA**
+  1. **四段式响应式布局与折叠屏多列重排**：手机与折叠屏展开态（`<= 840px`）默认打开「光屏·计算」页并在有光屏时将光屏监视器置顶第一行；`560px \~ 840px` 折叠屏展开态自动启用器件 `auto-fill` 多列网格、光屏/定量计算左右并排及参数滑块双列布局；`height <= 500px` 手机横屏切换为右侧竖向 4 图标切换栏 + 右侧滑出半屏抽屉，彻底释放横屏光路画布空间。
+  2. **平板（`841px \~ 1100px`）防重叠与顶栏收纳**：`<= 1150px` 顶栏收拢次要开关至 `⋯` 折叠菜单并修复 CSS Grid 宽度约束；小平板竖屏默认隐藏左栏并在展开时将 `#inquiryCard` 嵌入左侧栏底部，横屏默认展开左栏并令 `#inquiryCard` 向右避让；`☰` / `⚙` 开关在面板展开时顺移到边缘方便收起。
+  3. **多指触控手势与智能相机适配 (`fitCameraToElements`)**：`#opticsCanvas` 支持 `touch-action: none`、双指捏合缩放平移、`pointerType === 'touch'` 放大命中热区及光屏模糊 `shadowBlur` 回退；切换预设或跨断点缩放时自动计算不被抽屉遮挡的有效画布区，确保所有光学器件完整居中可视。
+  4. **单文件兼容的可安装 PWA**：新增 `manifest.webmanifest`、图标（`192×192`、`512×512`、`apple-touch-icon`）及 `Network-First` 策略 `sw.js`，仅在 `http:` / `https:` 协议下动态挂载 manifest 并注册 Service Worker，本地 `file://` 双击打开零报错且照常 100% 离线运行。
+  1. **Responsive Layouts & Foldable Multi-Column Reflow**: Mobile & unfolded foldable viewports (`<= 840px`) open on the Screen & Telemetry tab by default with the screen monitor promoted first when a screen exists; `560px \~ 840px` unfolded screens switch to `auto-fill` multi-column parts, side-by-side monitor/telemetry, and 2-column sliders; phone landscape (`height <= 500px`) moves navigation to a compact right-edge vertical rail with a slide-out side drawer.
+  2. **Tablet Overlap Fix & Overflow Menu**: Fixed CSS Grid sizing (`minmax(0, 1fr)`), moved secondary topbar controls into a `⋯` menu below `1150px`, docked `#inquiryCard` cleanly to the bottom of `#sidebarLeft` in tablet portrait, shifted `#inquiryCard` rightward when left panel is open in tablet landscape, and slid `☰` / `⚙` toggles alongside open drawers.
+  3. **Multi-Touch Gestures & Smart Camera Auto-Fit (`fitCameraToElements`)**: Added `touch-action: none`, two-finger pinch-zoom/pan, enlarged touch hit radii, `shadowBlur` fallback for `ctx.filter`, and automatic viewport fitting that excludes open mobile drawers and overlay sidebars.
+  4. **Zero-Interference Installable PWA**: Added `manifest.webmanifest`, PNG icons, and a `Network-First` `sw.js`, mounted dynamically only under `http:` / `https:` so local `file://` launches remain 100% standalone and console-clean.
+
+---
+
 ## [v1.2612021923] - 2026-12-02 19:23
 
 ### 浏览器主语言自动检测、非中英文默认英文与手动切换记忆 / Browser Language Auto-Detection, English Fallback & Manual Persistence
